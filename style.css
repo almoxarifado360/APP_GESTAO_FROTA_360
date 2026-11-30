@@ -150,23 +150,17 @@ select,input,textarea{width:100%;border:1px solid #cfd9e3;border-radius:22px;bac
 .doc-signature small{font-size:9px}
 
 
-/* Autenticação Frota 360 — mesma identidade visual do EPI 360 */
-.login-page{min-height:100vh;display:grid;place-items:center;padding:28px 16px;background:linear-gradient(145deg,#082a60 0%,#123f7d 52%,#0b57a5 100%)}
-.login-card{width:min(100%,520px);background:#fff;border-radius:30px;padding:34px 32px 30px;box-shadow:0 22px 60px rgba(0,0,0,.22);text-align:center}
-.login-logo{display:block;width:min(300px,80%);height:auto;object-fit:contain;margin:0 auto 22px}
-.login-kicker{font-size:12px;letter-spacing:2px;font-weight:900;color:#1683c8;margin-bottom:8px}
-.login-card h1{font-size:30px;margin:0;color:#123f7d;font-weight:900}
-.login-card>p{font-size:15px;line-height:1.5;color:#667587;margin:12px 0 25px}
-.login-card .field{text-align:left;margin-bottom:17px}
-.login-card .field label{font-size:15px;margin-bottom:7px}
-.login-card input{font-size:17px;min-height:54px;padding:14px 16px;border-radius:14px}
-.login-card .big-btn{min-height:60px;font-size:17px;margin:8px 0 0;border-radius:16px}
-.login-card button:disabled{opacity:.65;cursor:wait}
-.login-message{display:none;text-align:left;padding:11px 13px;border-radius:12px;font-size:13px;font-weight:700;margin:8px 0 12px;white-space:pre-line}
-.login-message.erro{display:block;background:#fdebea;color:#a52e2e;border:1px solid #f1bcbc}
-.login-message.info{display:block;background:#edf6ff;color:#1d4c82;border:1px solid #cfe3fb}
-.login-foot{border-top:1px solid #e7edf2;margin-top:22px;padding-top:16px;font-size:12px;color:#7a8795;line-height:1.45}
-.account-strip{max-width:1000px;margin:12px auto 0;padding:0 24px;display:flex;align-items:center;justify-content:flex-end;gap:14px;color:#526477;font-size:13px}
-.account-strip button{border:1px solid #d7e0e8;background:#fff;border-radius:12px;padding:9px 15px;color:#123f7d;font-weight:800;cursor:pointer}
-.account-strip button:hover{background:#edf6ff}
-@media(max-width:600px){.login-card{padding:28px 22px;border-radius:25px}.login-card h1{font-size:26px}.login-logo{width:min(260px,78%)}.account-strip{padding:0 12px;font-size:12px}}
+/* Identidade visual oficial: logo horizontal no cartão branco de login e ícone no cabeçalho azul */
+.login-page{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px 16px;background:linear-gradient(135deg,#082c63 0%,#1760a8 100%)}
+.login-card{width:min(100%,570px);background:#fff;border-radius:28px;padding:34px 34px 28px;box-shadow:0 18px 48px rgba(0,0,0,.22);text-align:center}
+.login-logo{display:block;width:min(100%,390px);height:auto;max-height:190px;object-fit:contain;margin:0 auto 20px;background:#fff}
+.login-kicker{font-size:14px;font-weight:900;letter-spacing:3px;color:#2386b9;margin:4px 0 12px}
+.login-card h1{font-size:clamp(27px,5vw,36px);font-weight:900;color:#173d70;margin:0 0 16px}
+.login-card>p{font-size:16px;line-height:1.5;color:#687887;margin:0 0 28px}
+.login-card .field{text-align:left;margin-bottom:18px}
+.login-card .field label{font-size:16px;margin-bottom:8px}
+.login-card input{font-size:17px;min-height:58px;padding:14px 18px;border-radius:16px}
+.login-card .big-btn{font-size:18px;min-height:62px;margin:8px 0 12px}
+.login-message{display:none;text-align:left;color:#a52e2e;font-weight:700;margin:8px 0 14px}
+.login-foot{font-size:12px;line-height:1.45;color:#788491;margin-top:8px}
+@media(max-width:520px){.login-page{padding:16px 12px}.login-card{padding:26px 20px 22px;border-radius:24px}.login-logo{width:min(100%,350px);max-height:155px}}

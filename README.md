@@ -89,3 +89,8 @@ Ao alterar o `Code.gs`, publique uma **Nova versão** da implantação existente
 ## 8. Anexos
 
 Fotos são comprimidas no frontend; vídeos são enviados sem recompressão. Cada arquivo tem limite de 20 MB e cada lançamento tem limite total. Para vídeo, prefira clipes curtos para manter os envios confiáveis.
+
+
+### Identidade visual
+- `logo-login.png`: logotipo horizontal oficial usado no cartão branco da tela de login.
+- `icon-512.png`: símbolo quadrado com fundo azul usado no cabeçalho azul.
