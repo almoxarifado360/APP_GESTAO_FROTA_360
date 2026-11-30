@@ -48,7 +48,7 @@ O Apps Script executa como a conta da empresa e grava os dados na planilha e no 
 
 ## 4. Conectar o frontend
 
-1. Abra `app.js` e substitua `COLE_AQUI_A_URL_DO_APPS_SCRIPT_EXEC` pela URL `/exec` que acabou de copiar.
+1. A URL `/exec` informada já está configurada no `app.js`. Se publicar uma nova implantação com outro endereço, atualize a constante `API_URL`.
 2. Envie para a raiz da branch `main` do repositório `APP_GESTAO_FROTA_360` os arquivos: `index.html`, `style.css`, `app.js`, `manifest.json`, `sw.js`, `logo-360.png`, `icon-192.png` e `icon-512.png`.
 3. Em **Settings → Pages**, configure a publicação pela branch `main` e pasta `/root`.
 4. Abra o GitHub Pages e entre com o usuário e senha cadastrados no passo 2.

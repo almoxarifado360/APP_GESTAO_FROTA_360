@@ -1,6 +1,6 @@
 // URL da implantação do Google Apps Script (Web App), terminando em /exec.
 // Depois de implantar o Code.gs, cole o endereço aqui.
-const API_URL = 'COLE_AQUI_A_URL_DO_APPS_SCRIPT_EXEC';
+const API_URL = 'https://script.google.com/macros/s/AKfycbx2dvP2rAxU3NK6pZrvc4IdXJe20NtKV-Ln9jhJlkoNUCMOxzpKTESEC9krOzACjbMM/exec';
 
 const CHECKLIST_ITENS = [
   'Farol baixo','Farol alto','Farol de milha','Lanterna dianteira','Lanterna traseira',
