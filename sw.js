@@ -1,5 +1,5 @@
-const CACHE_NAME = 'frota-360-v2';
-const CORE = ['./','./index.html','./style.css','./app.js','./manifest.json','./logo-360.png','./icon-192.png','./icon-512.png'];
+const CACHE_NAME = 'frota-360-v3-login';
+const CORE = ['./','./index.html','./style.css','./app.js','./manifest.json','./logo-360.png','./logo-login.png','./icon-192.png','./icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));
 });

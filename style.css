@@ -164,3 +164,13 @@ select,input,textarea{width:100%;border:1px solid #cfd9e3;border-radius:22px;bac
 .login-message{display:none;text-align:left;color:#a52e2e;font-weight:700;margin:8px 0 14px}
 .login-foot{font-size:12px;line-height:1.45;color:#788491;margin-top:8px}
 @media(max-width:520px){.login-page{padding:16px 12px}.login-card{padding:26px 20px 22px;border-radius:24px}.login-logo{width:min(100%,350px);max-height:155px}}
+
+
+/* Autenticação */
+.account-strip{max-width:1180px;margin:0 auto 14px;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border-radius:12px;box-shadow:0 2px 7px rgba(0,0,0,.08);color:#405365;font-size:14px}
+.account-actions{display:flex;gap:8px;align-items:center}
+.account-strip button{border:1px solid #c9d8e8;border-radius:10px;background:#f4f8fc;color:#123f7b;padding:8px 13px;font-weight:700;cursor:pointer}
+.account-strip button:last-child{background:#123f7b;color:#fff;border-color:#123f7b}
+.login-message{white-space:pre-line}
+#btnCancelarTrocaSenha{width:100%;margin-top:8px}
+@media(max-width:520px){.account-strip{margin:0 8px 12px;padding:10px 12px;align-items:flex-start;flex-direction:column}.account-actions{width:100%}.account-actions button{flex:1}}

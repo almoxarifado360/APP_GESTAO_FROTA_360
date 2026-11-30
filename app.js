@@ -1,6 +1,6 @@
 // URL da implantação do Google Apps Script (Web App), terminando em /exec.
 // Depois de implantar o Code.gs, cole o endereço aqui.
-const API_URL = 'COLE_AQUI_A_URL_DO_APPS_SCRIPT_EXEC';
+const API_URL = 'https://script.google.com/macros/s/AKfycbx2dvP2rAxU3NK6pZrvc4IdXJe20NtKV-Ln9jhJlkoNUCMOxzpKTESEC9krOzACjbMM/exec';
 
 const CHECKLIST_ITENS = [
   'Farol baixo','Farol alto','Farol de milha','Lanterna dianteira','Lanterna traseira',
@@ -15,13 +15,16 @@ let condutores = [];
 let historico = [];
 let assinaturas = {};
 let telaAtual = 'inicio';
+let sessaoAtual = null;
+let trocaSenhaObrigatoria = false;
+const SESSION_STORAGE_KEY = 'FROTA360_SESSAO';
 
-window.addEventListener('load', () => {
+window.addEventListener('load', async () => {
   montarChecklist();
   iniciarAssinaturas();
   definirDatasIniciais();
   abrirTela('inicio');
-  carregarTudo();
+  await iniciarAutenticacao();
 });
 
 function definirDatasIniciais() {
@@ -35,11 +38,11 @@ function dataLocalISO() {
   return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 }
 function delay(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
-function idOperacao() { return 'F360_' + Date.now() + '_' + Math.random().toString(36).slice(2,10); }
+function idOperacao() { return 'F360_' + (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + '_' + Math.random().toString(36).slice(2,14)); }
 
 function apiGet(action, params = {}) {
   return new Promise((resolve,reject) => {
-    if (!API_URL || API_URL.startsWith('COLE_')) return reject(new Error('Configure a URL do Google Apps Script no arquivo app.js.'));
+    if (!API_URL) return reject(new Error('URL do Google Apps Script não configurada.'));
     const callback = 'frotaCb_' + Date.now() + '_' + Math.floor(Math.random()*100000);
     const script = document.createElement('script');
     let finished = false;
@@ -47,20 +50,35 @@ function apiGet(action, params = {}) {
     function finish(err,value) {
       if (finished) return;
       finished = true; clearTimeout(timeout); delete window[callback]; script.remove();
-      err ? reject(err) : resolve(value);
+      if (err) return reject(err);
+      if (value && value.codigo === 'SESSAO_INVALIDA') {
+        limparSessaoLocal();
+        mostrarLogin();
+        return reject(new Error(value.erro || 'Sua sessão expirou. Entre novamente.'));
+      }
+      if (value && value.codigo === 'TROCA_SENHA_OBRIGATORIA') {
+        mostrarTelaTrocaSenha(true);
+        return reject(new Error(value.erro || 'Troque sua senha para continuar.'));
+      }
+      resolve(value);
     }
     window[callback] = value => finish(null,value);
     script.onerror = () => finish(new Error('Não foi possível acessar o Google Apps Script. Confira a URL e a implantação.'));
-    const query = new URLSearchParams({api:'1',action,callback,...params});
+    const publicActions = ['ping','statusAutenticacao'];
+    const queryParams = Object.assign({}, params);
+    if (!publicActions.includes(action) && sessaoAtual && sessaoAtual.token) {
+      queryParams.token = sessaoAtual.token;
+    }
+    const query = new URLSearchParams({api:'1',action,callback,...queryParams});
     script.src = API_URL + (API_URL.includes('?') ? '&' : '?') + query.toString();
     document.body.appendChild(script);
   });
 }
-
 async function enviarPost(payload) {
-  if (!API_URL || API_URL.startsWith('COLE_')) throw new Error('Configure a URL do Google Apps Script no arquivo app.js.');
+  if (!sessaoAtual || !sessaoAtual.token) throw new Error('Entre no sistema para continuar.');
   const requestId = idOperacao();
   payload.clientRequestId = requestId;
+  payload.token = sessaoAtual.token;
   const frame = document.getElementById('apiFrame');
   const form = document.createElement('form');
   form.method = 'POST'; form.action = API_URL; form.target = 'apiFrame'; form.style.display = 'none';
@@ -69,10 +87,9 @@ async function enviarPost(payload) {
   form.submit();
   setTimeout(() => form.remove(),1200);
 
-  // O POST roda no Apps Script. O app consulta o cache de status para não depender de CORS.
   const started = Date.now();
   while (Date.now() - started < 90000) {
-    await delay(1300);
+    await delay(1000);
     const state = await apiGet('statusOperacao',{id:requestId});
     if (state && state.pendente) continue;
     if (!state || !state.sucesso) throw new Error((state && state.erro) || 'Não foi possível concluir o lançamento.');
@@ -81,6 +98,176 @@ async function enviarPost(payload) {
   throw new Error('Tempo excedido. Antes de repetir, confira o histórico para evitar duplicidade.');
 }
 
+async function enviarLogin(usuario, senha) {
+  const requestId = idOperacao() + '_AUTH';
+  const form = document.createElement('form');
+  form.method = 'POST'; form.action = API_URL; form.target = 'apiFrame'; form.style.display = 'none';
+  const input = document.createElement('input');
+  input.type = 'hidden'; input.name = 'payload';
+  input.value = JSON.stringify({acao:'login',usuario,senha,clientRequestId:requestId});
+  form.appendChild(input); document.body.appendChild(form);
+  form.submit();
+  setTimeout(() => form.remove(),1200);
+
+  const started = Date.now();
+  while (Date.now() - started < 35000) {
+    await delay(800);
+    const state = await apiGet('statusAutenticacao',{id:requestId});
+    if (state && state.pendente) continue;
+    if (!state || !state.sucesso) throw new Error((state && state.erro) || 'Não foi possível validar o acesso.');
+    return state;
+  }
+  throw new Error('Tempo esgotado ao validar o login. Tente novamente.');
+}
+
+function limparSessaoLocal() {
+  sessaoAtual = null;
+  trocaSenhaObrigatoria = false;
+  try { sessionStorage.removeItem(SESSION_STORAGE_KEY); } catch (_) {}
+}
+
+function mostrarLogin() {
+  const login = document.getElementById('loginView');
+  const change = document.getElementById('passwordChangeView');
+  const shell = document.getElementById('appShell');
+  if (login) login.classList.remove('hidden');
+  if (change) change.classList.add('hidden');
+  if (shell) shell.classList.add('hidden');
+  const msg = document.getElementById('loginMensagem');
+  if (msg) { msg.textContent = ''; msg.style.display = 'none'; }
+  const u = document.getElementById('loginUsuario');
+  if (u) u.focus();
+}
+
+async function iniciarAutenticacao() {
+  mostrarLogin();
+  let saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem(SESSION_STORAGE_KEY) || 'null'); } catch (_) {}
+  if (!saved || !saved.token) return;
+
+  sessaoAtual = saved;
+  try {
+    const state = await apiGet('validarSessao');
+    if (!state || !state.sucesso) throw new Error((state && state.erro) || 'Sessão inválida.');
+    sessaoAtual.usuario = state.usuario || saved.usuario;
+    sessaoAtual.exigeTroca = !!state.exigeTroca;
+    sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessaoAtual));
+    if (sessaoAtual.exigeTroca) mostrarTelaTrocaSenha(true);
+    else await entrarNaFrota();
+  } catch (_) {
+    limparSessaoLocal();
+    mostrarLogin();
+  }
+}
+
+async function entrarNoSistema() {
+  const usuario = document.getElementById('loginUsuario')?.value.trim().toLowerCase() || '';
+  const senha = document.getElementById('loginSenha')?.value || '';
+  const btn = document.getElementById('btnLogin');
+  const msg = document.getElementById('loginMensagem');
+  if (!usuario || !senha) return;
+  if (btn) { btn.disabled = true; btn.textContent = 'VALIDANDO...'; }
+  if (msg) { msg.textContent = ''; msg.style.display = 'none'; }
+  try {
+    const result = await enviarLogin(usuario,senha);
+    sessaoAtual = {token:result.token,usuario:result.usuario,exigeTroca:!!result.exigeTroca};
+    trocaSenhaObrigatoria = !!result.exigeTroca;
+    sessionStorage.setItem(SESSION_STORAGE_KEY,JSON.stringify(sessaoAtual));
+    document.getElementById('loginSenha').value = '';
+    if (trocaSenhaObrigatoria) mostrarTelaTrocaSenha(true);
+    else await entrarNaFrota();
+  } catch (e) {
+    if (msg) { msg.textContent = e.message || 'Usuário ou senha incorretos.'; msg.style.display = 'block'; }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'ENTRAR NO SISTEMA'; }
+  }
+}
+
+async function entrarNaFrota() {
+  const loginView = document.getElementById('loginView');
+  const passwordView = document.getElementById('passwordChangeView');
+  const shell = document.getElementById('appShell');
+  if (loginView) loginView.classList.add('hidden');
+  if (passwordView) passwordView.classList.add('hidden');
+  if (shell) shell.classList.remove('hidden');
+  const name = document.getElementById('usuarioConectado');
+  if (name) {
+    const u = sessaoAtual?.usuario || {};
+    name.textContent = (u.nome || u.login || 'Usuário') + (u.perfil ? ' · ' + u.perfil : '');
+  }
+  abrirTela('inicio');
+  await carregarTudo();
+}
+
+function mostrarTelaTrocaSenha(forced) {
+  trocaSenhaObrigatoria = !!forced;
+  const loginView = document.getElementById('loginView');
+  const passwordView = document.getElementById('passwordChangeView');
+  const shell = document.getElementById('appShell');
+  if (loginView) loginView.classList.add('hidden');
+  if (shell) shell.classList.add('hidden');
+  if (passwordView) passwordView.classList.remove('hidden');
+  const title = document.getElementById('passwordChangeTitle');
+  const desc = document.getElementById('passwordChangeDescription');
+  const cancel = document.getElementById('btnCancelarTrocaSenha');
+  if (title) title.textContent = forced ? 'CRIE SUA NOVA SENHA' : 'ALTERAR SENHA';
+  if (desc) desc.textContent = forced
+    ? 'No primeiro acesso, substitua a senha provisória por uma senha pessoal.'
+    : 'Informe sua senha atual e escolha uma nova senha.';
+  if (cancel) cancel.classList.toggle('hidden',!!forced);
+  const message = document.getElementById('passwordChangeMensagem');
+  if (message) { message.textContent = ''; message.style.display = 'none'; }
+  document.getElementById('senhaAtual')?.focus();
+}
+
+async function salvarNovaSenha() {
+  const atual = document.getElementById('senhaAtual')?.value || '';
+  const nova = document.getElementById('senhaNova')?.value || '';
+  const confirmacao = document.getElementById('senhaConfirmacao')?.value || '';
+  const btn = document.getElementById('btnSalvarSenha');
+  const msg = document.getElementById('passwordChangeMensagem');
+  if (btn) { btn.disabled = true; btn.textContent = 'SALVANDO...'; }
+  if (msg) { msg.textContent = ''; msg.style.display = 'none'; }
+  try {
+    const result = await enviarPost({
+      acao:'alterarSenha',
+      senhaAtual:atual,
+      novaSenha:nova,
+      confirmacaoSenha:confirmacao
+    });
+    sessaoAtual.exigeTroca = false;
+    sessionStorage.setItem(SESSION_STORAGE_KEY,JSON.stringify(sessaoAtual));
+    document.getElementById('senhaAtual').value = '';
+    document.getElementById('senhaNova').value = '';
+    document.getElementById('senhaConfirmacao').value = '';
+    trocaSenhaObrigatoria = false;
+    await entrarNaFrota();
+    mostrarSucesso(result.mensagem || 'Senha alterada com sucesso.');
+  } catch (e) {
+    if (msg) { msg.textContent = e.message || 'Não foi possível alterar a senha.'; msg.style.display = 'block'; }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'SALVAR NOVA SENHA'; }
+  }
+}
+
+function abrirAlterarSenha() { mostrarTelaTrocaSenha(false); }
+function cancelarTrocaSenha() {
+  if (trocaSenhaObrigatoria) return;
+  const view = document.getElementById('passwordChangeView');
+  if (view) view.classList.add('hidden');
+  const shell = document.getElementById('appShell');
+  if (shell) shell.classList.remove('hidden');
+}
+
+async function sairDoSistema() {
+  if (sessaoAtual?.token) {
+    try { await apiGet('logout'); } catch (_) {}
+  }
+  limparSessaoLocal();
+  mostrarLogin();
+  const senha = document.getElementById('loginSenha');
+  if (senha) senha.value = '';
+}
 async function carregarTudo() {
   try {
     await Promise.all([carregarInicio(),carregarVeiculos(),carregarCondutores(),carregarHistorico()]);

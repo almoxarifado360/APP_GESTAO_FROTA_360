@@ -26,6 +26,23 @@
     <div class="login-foot">Acesso autorizado somente a usuários cadastrados pelo administrador.</div>
   </div>
 </section>
+<section id="passwordChangeView" class="login-page hidden">
+  <div class="login-card">
+    <img class="login-logo" src="logo-login.png" alt="Grupo 360 Manutenção">
+    <div class="login-kicker">SEGURANÇA DA CONTA</div>
+    <h1 id="passwordChangeTitle">CRIE SUA NOVA SENHA</h1>
+    <p id="passwordChangeDescription">No primeiro acesso, substitua a senha provisória por uma senha pessoal.</p>
+    <form id="passwordChangeForm" onsubmit="event.preventDefault(); salvarNovaSenha();">
+      <div class="field"><label for="senhaAtual">Senha atual</label><input id="senhaAtual" type="password" autocomplete="current-password" required placeholder="Senha provisória ou atual"></div>
+      <div class="field"><label for="senhaNova">Nova senha</label><input id="senhaNova" type="password" autocomplete="new-password" minlength="8" required placeholder="Mínimo de 8 caracteres"></div>
+      <div class="field"><label for="senhaConfirmacao">Confirmar nova senha</label><input id="senhaConfirmacao" type="password" autocomplete="new-password" minlength="8" required placeholder="Repita a nova senha"></div>
+      <div id="passwordChangeMensagem" class="login-message" role="alert"></div>
+      <button id="btnSalvarSenha" class="primary-btn big-btn" type="submit">SALVAR NOVA SENHA</button>
+      <button id="btnCancelarTrocaSenha" class="outline-btn hidden" type="button" onclick="cancelarTrocaSenha()">Cancelar</button>
+    </form>
+    <div class="login-foot">Sua nova senha deve ter pelo menos 8 caracteres e não pode ser 123456.</div>
+  </div>
+</section>
 <div id="appShell" class="hidden">
 <header class="hero">
   <div class="hero-inner">
@@ -42,7 +59,7 @@
   <button id="mLancamentos" class="nav-btn" onclick="abrirTela('lancamentos')"><span>▣</span><b>Lançamentos</b></button>
   <button id="mHistorico" class="nav-btn" onclick="abrirTela('historico')"><span>◷</span><b>Histórico</b></button>
 </nav>
-<div class="account-strip no-print"><span>Usuário conectado: <strong id="usuarioConectado">—</strong></span><button type="button" onclick="sairDoSistema()">Sair</button></div>
+<div class="account-strip no-print"><span>Usuário conectado: <strong id="usuarioConectado">—</strong></span><div class="account-actions"><button type="button" onclick="abrirAlterarSenha()">Alterar senha</button><button type="button" onclick="sairDoSistema()">Sair</button></div></div>
 
 <main class="page">
   <div id="mensagem" class="message"></div>
