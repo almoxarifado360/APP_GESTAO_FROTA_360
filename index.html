@@ -11,6 +11,22 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<section id="loginView" class="login-page">
+  <div class="login-card">
+    <img class="login-logo" src="logo-360.png" alt="Grupo 360 Manutenção">
+    <div class="login-kicker">ACESSO RESTRITO</div>
+    <h1>GESTÃO DE FROTA</h1>
+    <p>Entre com seu usuário e senha para acessar o sistema da 360 Manutenção.</p>
+    <form id="loginForm" onsubmit="event.preventDefault(); entrarNoSistema();">
+      <div class="field"><label for="loginUsuario">Usuário</label><input id="loginUsuario" autocomplete="username" autocapitalize="none" required placeholder="Seu usuário"></div>
+      <div class="field"><label for="loginSenha">Senha</label><input id="loginSenha" type="password" autocomplete="current-password" required placeholder="Sua senha"></div>
+      <div id="loginMensagem" class="login-message" role="alert"></div>
+      <button id="btnLogin" class="primary-btn big-btn" type="submit">ENTRAR NO SISTEMA</button>
+    </form>
+    <div class="login-foot">Acesso autorizado somente a usuários cadastrados pelo administrador.</div>
+  </div>
+</section>
+<div id="appShell" class="hidden">
 <header class="hero">
   <div class="hero-inner">
     <img class="brand-logo" src="logo-360.png" alt="Grupo 360 Manutenção">
@@ -26,6 +42,7 @@
   <button id="mLancamentos" class="nav-btn" onclick="abrirTela('lancamentos')"><span>▣</span><b>Lançamentos</b></button>
   <button id="mHistorico" class="nav-btn" onclick="abrirTela('historico')"><span>◷</span><b>Histórico</b></button>
 </nav>
+<div class="account-strip no-print"><span>Usuário conectado: <strong id="usuarioConectado">—</strong></span><button type="button" onclick="sairDoSistema()">Sair</button></div>
 
 <main class="page">
   <div id="mensagem" class="message"></div>
@@ -215,6 +232,8 @@
     </div>
   </section>
 </main>
+
+</div><!-- /appShell -->
 
 <datalist id="listaCondutores"></datalist>
 <iframe id="apiFrame" name="apiFrame" style="display:none"></iframe>

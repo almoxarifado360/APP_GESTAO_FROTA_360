@@ -10,32 +10,149 @@ const CHECKLIST_ITENS = [
   'Suspensão','Vazamentos','Sistema GNV','Carroceria'
 ];
 
+const SESSION_TOKEN_KEY = 'frota360_session_token';
+const SESSION_USER_KEY = 'frota360_session_user';
+
 let veiculos = [];
 let condutores = [];
 let historico = [];
 let assinaturas = {};
 let telaAtual = 'inicio';
+let usuarioAtual = null;
+let assinaturasInicializadas = false;
 
-window.addEventListener('load', () => {
+window.addEventListener('load', async () => {
   montarChecklist();
-  iniciarAssinaturas();
   definirDatasIniciais();
-  abrirTela('inicio');
-  carregarTudo();
+  mostrarLogin();
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+  await restaurarSessao();
 });
 
+function tokenSessao() {
+  try { return sessionStorage.getItem(SESSION_TOKEN_KEY) || ''; }
+  catch (_) { return ''; }
+}
+function idSeguro(prefixo = 'F360_') {
+  const bytes = new Uint8Array(24);
+  if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
+  else for (let i=0;i<bytes.length;i++) bytes[i] = Math.floor(Math.random()*256);
+  return prefixo + Array.from(bytes).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function idOperacao() { return idSeguro('F360_OP_'); }
+function delay(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+function dataLocalISO() {
+  const d = new Date();
+  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+}
 function definirDatasIniciais() {
   const hoje = dataLocalISO();
   ['c_data','m_data','a_data','o_data'].forEach(id => { const el = document.getElementById(id); if (el && !el.value) el.value = hoje; });
   const hora = document.getElementById('c_hora');
   if (hora && !hora.value) hora.value = new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 }
-function dataLocalISO() {
-  const d = new Date();
-  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+function mostrarMensagemLogin(msg = '', tipo = 'erro') {
+  const el = document.getElementById('loginMensagem');
+  if (!el) return;
+  el.textContent = msg;
+  el.className = msg ? ('login-message ' + tipo) : 'login-message';
 }
-function delay(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
-function idOperacao() { return 'F360_' + Date.now() + '_' + Math.random().toString(36).slice(2,10); }
+function mostrarLogin(msg = '') {
+  const login = document.getElementById('loginView');
+  const shell = document.getElementById('appShell');
+  if (login) login.classList.remove('hidden');
+  if (shell) shell.classList.add('hidden');
+  mostrarMensagemLogin(msg);
+}
+function mostrarAplicativo(usuario) {
+  usuarioAtual = usuario || null;
+  const login = document.getElementById('loginView');
+  const shell = document.getElementById('appShell');
+  if (login) login.classList.add('hidden');
+  if (shell) shell.classList.remove('hidden');
+  const label = document.getElementById('usuarioConectado');
+  if (label) label.textContent = usuarioAtual ? (usuarioAtual.nome + ' · ' + usuarioAtual.perfil) : '—';
+  if (!assinaturasInicializadas) {
+    iniciarAssinaturas();
+    assinaturasInicializadas = true;
+  } else {
+    Object.values(assinaturas).forEach(ajustarCanvasAssinatura);
+  }
+  abrirTela('inicio');
+}
+function limparSessaoLocal(mensagem = '') {
+  try {
+    sessionStorage.removeItem(SESSION_TOKEN_KEY);
+    sessionStorage.removeItem(SESSION_USER_KEY);
+  } catch (_) {}
+  usuarioAtual = null;
+  mostrarLogin(mensagem);
+}
+async function restaurarSessao() {
+  const token = tokenSessao();
+  if (!token) { mostrarLogin(); return; }
+  try {
+    const estado = await apiGet('sessaoAtual');
+    if (!estado || !estado.sucesso || !estado.usuario) throw new Error('Sua sessão expirou. Entre novamente.');
+    usuarioAtual = estado.usuario;
+    try { sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(usuarioAtual)); } catch (_) {}
+    mostrarAplicativo(usuarioAtual);
+    await carregarTudo();
+  } catch (e) {
+    limparSessaoLocal(e && e.message ? e.message : 'Entre novamente no sistema.');
+  }
+}
+function enviarFormularioOculto(payload) {
+  const frame = document.getElementById('apiFrame');
+  if (!frame) throw new Error('Não foi possível iniciar a conexão com o servidor.');
+  const form = document.createElement('form');
+  form.method = 'POST'; form.action = API_URL; form.target = 'apiFrame'; form.style.display = 'none';
+  const input = document.createElement('input'); input.type = 'hidden'; input.name = 'payload'; input.value = JSON.stringify(payload);
+  form.appendChild(input); document.body.appendChild(form); form.submit();
+  setTimeout(() => form.remove(), 1200);
+}
+async function entrarNoSistema() {
+  const usuario = (document.getElementById('loginUsuario')?.value || '').trim().toLowerCase();
+  const senha = document.getElementById('loginSenha')?.value || '';
+  const btn = document.getElementById('btnLogin');
+  if (!usuario || !senha) { mostrarMensagemLogin('Informe usuário e senha.'); return; }
+  if (!API_URL || API_URL.startsWith('COLE_')) { mostrarMensagemLogin('O aplicativo ainda não foi conectado à URL do Apps Script.'); return; }
+  const original = btn ? btn.textContent : 'ENTRAR NO SISTEMA';
+  if (btn) { btn.disabled = true; btn.textContent = 'VALIDANDO ACESSO...'; }
+  mostrarMensagemLogin('Conectando ao sistema...', 'info');
+  const requestId = idSeguro('F360_LOGIN_');
+  try {
+    enviarFormularioOculto({ acao:'login', usuario, senha, clientRequestId:requestId });
+    const inicio = Date.now();
+    while (Date.now() - inicio < 90000) {
+      await delay(1000);
+      const estado = await apiGet('statusLogin', { id:requestId });
+      if (estado && estado.pendente) continue;
+      if (!estado || !estado.sucesso || !estado.token) throw new Error((estado && estado.erro) || 'Usuário ou senha inválidos.');
+      sessionStorage.setItem(SESSION_TOKEN_KEY, estado.token);
+      sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(estado.usuario || {}));
+      document.getElementById('loginSenha').value = '';
+      usuarioAtual = estado.usuario || null;
+      mostrarAplicativo(usuarioAtual);
+      mostrarMensagemLogin('');
+      await carregarTudo();
+      return;
+    }
+    throw new Error('O servidor não confirmou o login. Verifique a implantação e tente novamente.');
+  } catch (e) {
+    mostrarMensagemLogin(e && e.message ? e.message : 'Não foi possível entrar.');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = original; }
+  }
+}
+async function sairDoSistema() {
+  try { if (tokenSessao()) await apiGet('logout'); } catch (_) {}
+  limparSessaoLocal('Você saiu do sistema. Entre novamente para continuar.');
+  const user = document.getElementById('loginUsuario');
+  if (user) user.focus();
+}
 
 function apiGet(action, params = {}) {
   return new Promise((resolve,reject) => {
@@ -49,9 +166,21 @@ function apiGet(action, params = {}) {
       finished = true; clearTimeout(timeout); delete window[callback]; script.remove();
       err ? reject(err) : resolve(value);
     }
-    window[callback] = value => finish(null,value);
+    window[callback] = value => {
+      if (value && value.authRequired) {
+        const message = value.erro || 'Sua sessão expirou. Entre novamente.';
+        limparSessaoLocal(message);
+        finish(new Error(message));
+        return;
+      }
+      finish(null,value);
+    };
     script.onerror = () => finish(new Error('Não foi possível acessar o Google Apps Script. Confira a URL e a implantação.'));
-    const query = new URLSearchParams({api:'1',action,callback,...params});
+    const queryData = {api:'1',action,callback,...params};
+    // O endpoint de consulta exige o token em toda ação, exceto no status
+    // temporário do login, que usa um identificador aleatório de alta entropia.
+    if (action !== 'statusLogin' && tokenSessao()) queryData.token = tokenSessao();
+    const query = new URLSearchParams(queryData);
     script.src = API_URL + (API_URL.includes('?') ? '&' : '?') + query.toString();
     document.body.appendChild(script);
   });
@@ -59,17 +188,17 @@ function apiGet(action, params = {}) {
 
 async function enviarPost(payload) {
   if (!API_URL || API_URL.startsWith('COLE_')) throw new Error('Configure a URL do Google Apps Script no arquivo app.js.');
+  if (payload.acao !== 'login') {
+    const token = tokenSessao();
+    if (!token) { limparSessaoLocal('Sua sessão expirou. Entre novamente.'); throw new Error('Faça login para continuar.'); }
+    payload.token = token;
+  }
   const requestId = idOperacao();
   payload.clientRequestId = requestId;
-  const frame = document.getElementById('apiFrame');
-  const form = document.createElement('form');
-  form.method = 'POST'; form.action = API_URL; form.target = 'apiFrame'; form.style.display = 'none';
-  const input = document.createElement('input'); input.type = 'hidden'; input.name = 'payload'; input.value = JSON.stringify(payload);
-  form.appendChild(input); document.body.appendChild(form);
-  form.submit();
-  setTimeout(() => form.remove(),1200);
+  enviarFormularioOculto(payload);
 
-  // O POST roda no Apps Script. O app consulta o cache de status para não depender de CORS.
+  // O Apps Script registra o resultado no cache; a consulta de status também
+  // é protegida e exige uma sessão válida.
   const started = Date.now();
   while (Date.now() - started < 90000) {
     await delay(1300);
