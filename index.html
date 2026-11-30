@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#093272">
+  <meta name="description" content="Gestão de Frota - Grupo 360 Manutenção">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <title>Gestão de Frota — Grupo 360</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <img class="brand-logo" src="logo-360.png" alt="Grupo 360 Manutenção">
+    <h1>GESTÃO DE FROTA</h1>
+    <p>Cadastro, vistoria, manutenção e histórico dos veículos</p>
+  </div>
+</header>
+
+<nav class="nav no-print" aria-label="Navegação principal">
+  <button id="mInicio" class="nav-btn ativo" onclick="abrirTela('inicio')"><span>⌂</span><b>Início</b></button>
+  <button id="mVeiculos" class="nav-btn" onclick="abrirTela('veiculos')"><span>🚙</span><b>Veículos</b></button>
+  <button id="mChecklist" class="nav-btn" onclick="abrirTela('checklist')"><span>☑</span><b>Checklist</b></button>
+  <button id="mLancamentos" class="nav-btn" onclick="abrirTela('lancamentos')"><span>▣</span><b>Lançamentos</b></button>
+  <button id="mHistorico" class="nav-btn" onclick="abrirTela('historico')"><span>◷</span><b>Histórico</b></button>
+</nav>
+
+<main class="page">
+  <div id="mensagem" class="message"></div>
+
+  <section id="telaInicio">
+    <div class="attention">
+      <div class="attention-icon">⚠️</div>
+      <div><strong>ATENÇÃO</strong><p>Registre as vistorias, manutenções, abastecimentos, documentos e ocorrências para manter o histórico individual de cada veículo da frota.</p></div>
+    </div>
+    <div class="stats-grid">
+      <article class="stat-card"><div class="stat-icon">🚙</div><div><span>Veículos ativos</span><strong id="kpiAtivos">—</strong></div></article>
+      <article class="stat-card"><div class="stat-icon">🔧</div><div><span>Em manutenção</span><strong id="kpiManutencao">—</strong></div></article>
+      <article class="stat-card"><div class="stat-icon">☑</div><div><span>Checklists no mês</span><strong id="kpiChecklists">—</strong></div></article>
+      <article class="stat-card"><div class="stat-icon">📄</div><div><span>Documentos vencendo</span><strong id="kpiDocumentos">—</strong></div></article>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="heading-with-icon"><div class="heading-icon">🕘</div><div><h2>Últimas movimentações</h2><p>Registros recentes de toda a frota.</p></div></div><button class="mini-btn" onclick="carregarInicio()">Atualizar</button></div>
+      <div id="ultimasMovimentacoes" class="latest-list"><div class="loading">Carregando...</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="heading-with-icon"><div class="heading-icon">🚘</div><div><h2>Frota cadastrada</h2><p>Acesso rápido às fichas dos veículos.</p></div></div><button class="mini-btn" onclick="abrirTela('veiculos')">Ver frota</button></div>
+      <div id="resumoVeiculos" class="vehicle-grid"><div class="loading">Carregando...</div></div>
+    </div>
+  </section>
+
+  <section id="telaVeiculos" class="hidden">
+    <div class="card no-print">
+      <div class="card-title"><div class="heading-with-icon"><div class="heading-icon">🚙</div><div><h2 id="tituloFormVeiculo">Cadastro de veículos</h2><p>Cadastre e mantenha os dados principais de cada veículo.</p></div></div></div>
+      <input id="v_id" type="hidden">
+      <div class="field-grid">
+        <div class="field"><label>Placa <b>*</b></label><input id="v_placa" placeholder="ABC1D23" maxlength="8" style="text-transform:uppercase"></div>
+        <div class="field"><label>Status</label><select id="v_status"><option>ATIVO</option><option>EM MANUTENÇÃO</option><option>INATIVO</option><option>VENDIDO</option></select></div>
+        <div class="field"><label>Marca <b>*</b></label><input id="v_marca" placeholder="Ex.: Fiat"></div>
+        <div class="field"><label>Modelo <b>*</b></label><input id="v_modelo" placeholder="Ex.: Fiorino"></div>
+        <div class="field"><label>Ano/modelo</label><input id="v_ano" placeholder="2024/2025"></div>
+        <div class="field"><label>Cor</label><input id="v_cor"></div>
+        <div class="field"><label>Tipo de veículo</label><select id="v_tipo"><option>Carro</option><option>Utilitário</option><option>Van</option><option>Caminhão</option><option>Motocicleta</option><option>Outro</option></select></div>
+        <div class="field"><label>Combustível</label><select id="v_combustivel"><option value="">Selecione...</option><option>Gasolina</option><option>Etanol</option><option>Flex</option><option>Diesel</option><option>GNV</option><option>Elétrico</option><option>Híbrido</option><option>Outro</option></select></div>
+        <div class="field"><label>Possui GNV?</label><select id="v_gnv"><option>Não</option><option>Sim</option></select></div>
+        <div class="field"><label>Quilometragem atual</label><input id="v_km" type="number" min="0" placeholder="KM atual"></div>
+        <div class="field"><label>Motorista padrão</label><input id="v_motorista" list="listaCondutores" placeholder="Nome do motorista"></div>
+        <div class="field"><label>Setor</label><input id="v_setor" placeholder="Ex.: Operacional"></div>
+        <div class="field"><label>Data de aquisição</label><input id="v_aquisicao" type="date"></div>
+        <div class="field"><label>Renavam</label><input id="v_renavam"></div>
+        <div class="field"><label>Chassi</label><input id="v_chassi"></div>
+        <div class="field"><label>Validade do CRLV</label><input id="v_crlv" type="date"></div>
+        <div class="field"><label>Validade do seguro</label><input id="v_seguro" type="date"></div>
+        <div class="field"><label>Validade do licenciamento</label><input id="v_licenciamento" type="date"></div>
+      </div>
+      <div class="field"><label>Observações</label><textarea id="v_obs" placeholder="Informações adicionais do veículo..."></textarea></div>
+      <button class="primary-btn big-btn" id="btnSalvarVeiculo" onclick="salvarVeiculo()">✓ SALVAR VEÍCULO</button>
+      <button class="outline-btn" onclick="limparFormVeiculo()">Limpar formulário</button>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="heading-with-icon"><div class="heading-icon">📋</div><div><h2>Veículos cadastrados</h2><p>Consulte, edite ou imprima a ficha individual.</p></div></div><button class="mini-btn" onclick="carregarVeiculos()">Atualizar</button></div>
+      <div class="search-row"><input id="buscaVeiculo" placeholder="Buscar por placa, marca ou modelo..." oninput="renderVeiculos()"><button class="mini-btn" onclick="limparFormVeiculo();document.getElementById('v_placa').focus()">＋ Novo</button></div>
+      <div id="listaVeiculos" class="vehicle-grid" style="margin-top:16px"><div class="loading">Carregando...</div></div>
+    </div>
+    <div id="fichaVeiculoResultado"></div>
+  </section>
+
+  <section id="telaChecklist" class="hidden">
+    <div class="card">
+      <div class="card-title"><div class="heading-with-icon"><div class="heading-icon">☑</div><div><h2>Checklist de vistoria</h2><p>Inspeção do veículo com os 30 itens do formulário da 360.</p></div></div></div>
+      <div class="field-grid">
+        <div class="field"><label>Veículo <b>*</b></label><select id="c_veiculo"><option value="">Selecione...</option></select></div>
+        <div class="field"><label>Motorista <b>*</b></label><input id="c_motorista" list="listaCondutores" placeholder="Nome do motorista"></div>
+        <div class="field"><label>Data</label><input id="c_data" type="date"></div>
+        <div class="field"><label>Hora</label><input id="c_hora" type="time"></div>
+        <div class="field"><label>Quilometragem</label><input id="c_km" type="number" min="0"></div>
+        <div class="field"><label>Combustível</label><input id="c_combustivel" placeholder="Nível / tipo"></div>
+        <div class="field"><label>GNV</label><select id="c_gnv"><option>Não</option><option>Sim</option><option>N/A</option></select></div>
+        <div class="field"><label>CRLV</label><select id="c_crlv"><option>OK</option><option>N.OK</option><option>N/A</option></select></div>
+        <div class="field"><label>Cor</label><input id="c_cor"></div>
+        <div class="field"><label>Responsável pela vistoria <b>*</b></label><input id="c_responsavel" placeholder="Nome do responsável"></div>
+      </div>
+      <div class="section-label">Itens de vistoria</div>
+      <div id="itensChecklist" class="checklist-list"></div>
+      <div class="field" style="margin-top:20px"><label>Observações gerais</label><textarea id="c_obs" placeholder="Descreva problemas, danos ou informações complementares..."></textarea></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="heading-with-icon"><div class="heading-icon">✍️</div><div><h2>Assinaturas</h2><p>Assinaturas do responsável e do motorista.</p></div></div></div>
+      <div class="signature-grid">
+        <div><div class="field"><label>Assinatura do responsável</label></div><div class="signature-box"><canvas id="canvasResponsavel"></canvas></div><button class="outline-btn no-print" onclick="limparAssinatura('responsavel')">Limpar assinatura</button></div>
+        <div><div class="field"><label>Assinatura do motorista</label></div><div class="signature-box"><canvas id="canvasMotorista"></canvas></div><button class="outline-btn no-print" onclick="limparAssinatura('motorista')">Limpar assinatura</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="heading-with-icon"><div class="heading-icon">📷</div><div><h2>Fotos e vídeos</h2><p>Registre evidências da vistoria e das condições do veículo.</p></div></div></div>
+      <div class="photo-box"><label class="photo-action no-print" for="c_midias">＋ Adicionar fotos e vídeos</label><input id="c_midias" type="file" accept="image/*,video/*" capture="environment" multiple onchange="mostrarArquivos('c_midias','c_midiasPreview')"><div class="photo-status">Fotos comprimidas automaticamente. Vídeos: até 20 MB por arquivo.</div><div id="c_midiasPreview" class="media-preview"></div></div>
+    </div>
+    <button class="primary-btn big-btn no-print" id="btnSalvarChecklist" onclick="salvarChecklist()">✓ REGISTRAR CHECKLIST</button>
+  </section>
+
+  <section id="telaLancamentos" class="hidden">
+    <div class="card no-print">
+      <div class="card-title"><div class="heading-with-icon"><div class="heading-icon">▣</div><div><h2>Lançamentos da frota</h2><p>Registre manutenção, abastecimento, ocorrência ou documento.</p></div></div></div>
+      <div class="record-type-grid">
+        <button id="tipoManutencao" class="record-type-btn active" onclick="abrirTipoLancamento('manutencao')"><span>🔧</span>Manutenção</button>
+        <button id="tipoAbastecimento" class="record-type-btn" onclick="abrirTipoLancamento('abastecimento')"><span>⛽</span>Abastecimento</button>
+        <button id="tipoOcorrencia" class="record-type-btn" onclick="abrirTipoLancamento('ocorrencia')"><span>⚠️</span>Ocorrência</button>
+        <button id="tipoDocumento" class="record-type-btn" onclick="abrirTipoLancamento('documento')"><span>📄</span>Documento</button>
+      </div>
+    </div>
+
+    <div id="formManutencao" class="card">
+      <div class="card-title"><div class="heading-with-icon"><div class="heading-icon">🔧</div><div><h2>Registrar manutenção</h2><p>Controle de manutenção preventiva e corretiva.</p></div></div></div>
+      <div class="field-grid">
+        <div class="field"><label>Veículo <b>*</b></label><select id="m_veiculo"><option value="">Selecione...</option></select></div>
+        <div class="field"><label>Data</label><input id="m_data" type="date"></div>
+        <div class="field"><label>Tipo</label><select id="m_tipo"><option>Preventiva</option><option>Corretiva</option><option>Revisão</option><option>Pneus</option><option>Elétrica</option><option>Funilaria</option><option>Outro</option></select></div>
+        <div class="field"><label>Status</label><select id="m_status"><option>CONCLUÍDA</option><option>AGENDADA</option><option>EM ANDAMENTO</option><option>CANCELADA</option></select></div>
+        <div class="field"><label>Quilometragem</label><input id="m_km" type="number" min="0"></div>
+        <div class="field"><label>Oficina / fornecedor</label><input id="m_oficina"></div>
+        <div class="field"><label>Valor (R$)</label><input id="m_valor" type="number" min="0" step="0.01"></div>
+        <div class="field"><label>Responsável</label><input id="m_responsavel"></div>
+        <div class="field"><label>Próxima manutenção — data</label><input id="m_proximaData" type="date"></div>
+        <div class="field"><label>Próxima manutenção — KM</label><input id="m_proximaKm" type="number" min="0"></div>
+      </div>
+      <div class="field"><label>Serviço realizado / solicitado <b>*</b></label><textarea id="m_servico"></textarea></div>
+      <div class="field"><label>Peças e serviços</label><textarea id="m_pecas"></textarea></div>
+      <div class="field"><label>Observações</label><textarea id="m_obs"></textarea></div>
+      <div class="photo-box"><label class="photo-action no-print" for="m_midias">＋ Anexar fotos e vídeos</label><input id="m_midias" type="file" accept="image/*,video/*" multiple onchange="mostrarArquivos('m_midias','m_midiasPreview')"><div id="m_midiasPreview" class="media-preview"></div></div>
+      <button class="primary-btn big-btn" onclick="salvarLancamento('manutencao')">✓ SALVAR MANUTENÇÃO</button>
+    </div>
+
+    <div id="formAbastecimento" class="card hidden">
+      <div class="card-title"><div class="heading-with-icon"><div class="heading-icon">⛽</div><div><h2>Registrar abastecimento</h2><p>Controle de consumo, combustível e comprovantes.</p></div></div></div>
+      <div class="field-grid">
+        <div class="field"><label>Veículo <b>*</b></label><select id="a_veiculo"><option value="">Selecione...</option></select></div>
+        <div class="field"><label>Data</label><input id="a_data" type="date"></div>
+        <div class="field"><label>Quilometragem</label><input id="a_km" type="number" min="0"></div>
+        <div class="field"><label>Combustível</label><select id="a_combustivel"><option>Gasolina</option><option>Etanol</option><option>Flex</option><option>Diesel</option><option>GNV</option><option>Elétrico</option><option>Outro</option></select></div>
+        <div class="field"><label>Litros / quantidade <b>*</b></label><input id="a_litros" type="number" min="0.001" step="0.001" oninput="calcularAbastecimento()"></div>
+        <div class="field"><label>Valor por litro (R$)</label><input id="a_valorLitro" type="number" min="0" step="0.001" oninput="calcularAbastecimento()"></div>
+        <div class="field"><label>Valor total (R$) <b>*</b></label><input id="a_valorTotal" type="number" min="0" step="0.01" oninput="calcularValorLitro()"></div>
+        <div class="field"><label>Posto</label><input id="a_posto"></div>
+        <div class="field"><label>Motorista</label><input id="a_motorista" list="listaCondutores"></div>
+        <div class="field"><label>Responsável</label><input id="a_responsavel"></div>
+      </div>
+      <div class="field"><label>Observações</label><textarea id="a_obs"></textarea></div>
+      <div class="photo-box"><label class="photo-action no-print" for="a_midias">＋ Foto do comprovante</label><input id="a_midias" type="file" accept="image/*,application/pdf" multiple onchange="mostrarArquivos('a_midias','a_midiasPreview')"><div id="a_midiasPreview" class="media-preview"></div></div>
+      <button class="primary-btn big-btn" onclick="salvarLancamento('abastecimento')">✓ SALVAR ABASTECIMENTO</button>
+    </div>
+
+    <div id="formOcorrencia" class="card hidden">
+      <div class="card-title"><div class="heading-with-icon"><div class="heading-icon">⚠️</div><div><h2>Registrar ocorrência</h2><p>Multas, acidentes, panes, avarias e sinistros.</p></div></div></div>
+      <div class="field-grid">
+        <div class="field"><label>Veículo <b>*</b></label><select id="o_veiculo"><option value="">Selecione...</option></select></div>
+        <div class="field"><label>Data</label><input id="o_data" type="date"></div>
+        <div class="field"><label>Tipo</label><select id="o_tipo"><option>Multa</option><option>Acidente</option><option>Avaria</option><option>Pane mecânica</option><option>Pane elétrica</option><option>Sinistro</option><option>Outro</option></select></div>
+        <div class="field"><label>Gravidade</label><select id="o_gravidade"><option>Baixa</option><option selected>Média</option><option>Alta</option><option>Crítica</option></select></div>
+        <div class="field"><label>Status</label><select id="o_status"><option>ABERTA</option><option>EM TRATAMENTO</option><option>RESOLVIDA</option><option>CANCELADA</option></select></div>
+        <div class="field"><label>Quilometragem</label><input id="o_km" type="number" min="0"></div>
+        <div class="field"><label>Motorista</label><input id="o_motorista" list="listaCondutores"></div>
+        <div class="field"><label>Responsável</label><input id="o_responsavel"></div>
+        <div class="field"><label>Custo (R$)</label><input id="o_custo" type="number" min="0" step="0.01"></div>
+      </div>
+      <div class="field"><label>Descrição da ocorrência <b>*</b></label><textarea id="o_descricao"></textarea></div>
+      <div class="field"><label>Observações / providências</label><textarea id="o_obs"></textarea></div>
+      <div class="photo-box"><label class="photo-action no-print" for="o_midias">＋ Anexar fotos e vídeos</label><input id="o_midias" type="file" accept="image/*,video/*" multiple onchange="mostrarArquivos('o_midias','o_midiasPreview')"><div id="o_midiasPreview" class="media-preview"></div></div>
+      <button class="primary-btn big-btn" onclick="salvarLancamento('ocorrencia')">✓ SALVAR OCORRÊNCIA</button>
+    </div>
+
+    <div id="formDocumento" class="card hidden">
+      <div class="card-title"><div class="heading-with-icon"><div class="heading-icon">📄</div><div><h2>Registrar documento</h2><p>CRLV, licenciamento, IPVA, seguro e demais documentos.</p></div></div></div>
+      <div class="field-grid">
+        <div class="field"><label>Veículo <b>*</b></label><select id="d_veiculo"><option value="">Selecione...</option></select></div>
+        <div class="field"><label>Tipo de documento <b>*</b></label><select id="d_tipo"><option>CRLV</option><option>Licenciamento</option><option>IPVA</option><option>Seguro</option><option>CNH</option><option>Tacógrafo</option><option>Inspeção GNV</option><option>Outro</option></select></div>
+        <div class="field"><label>Número / identificação</label><input id="d_numero"></div>
+        <div class="field"><label>Data de emissão</label><input id="d_emissao" type="date"></div>
+        <div class="field"><label>Validade</label><input id="d_validade" type="date"></div>
+        <div class="field"><label>Responsável</label><input id="d_responsavel"></div>
+      </div>
+      <div class="field"><label>Observações</label><textarea id="d_obs"></textarea></div>
+      <div class="photo-box"><label class="photo-action no-print" for="d_arquivo">＋ Anexar documento (PDF ou foto)</label><input id="d_arquivo" type="file" accept="application/pdf,image/*" onchange="mostrarArquivos('d_arquivo','d_arquivoPreview')"><div id="d_arquivoPreview" class="media-preview"></div></div>
+      <button class="primary-btn big-btn" onclick="salvarLancamento('documento')">✓ SALVAR DOCUMENTO</button>
+    </div>
+  </section>
+
+  <section id="telaHistorico" class="hidden">
+    <div class="card">
+      <div class="card-title"><div class="heading-with-icon"><div class="heading-icon">◷</div><div><h2>Histórico da frota</h2><p>Consulta cronológica de vistorias e lançamentos.</p></div></div><button class="mini-btn" onclick="carregarHistorico()">Atualizar</button></div>
+      <div class="field"><label>Filtrar veículo</label><select id="h_veiculo" onchange="renderHistorico()"><option value="">Todos os veículos</option></select></div>
+      <div class="field"><label>Pesquisar</label><input id="h_busca" placeholder="Placa, tipo, descrição..." oninput="renderHistorico()"></div>
+      <div id="listaHistorico"><div class="loading">Carregando...</div></div>
+    </div>
+  </section>
+</main>
+
+<datalist id="listaCondutores"></datalist>
+<iframe id="apiFrame" name="apiFrame" style="display:none"></iframe>
+<script src="app.js"></script>
+</body>
+</html>
