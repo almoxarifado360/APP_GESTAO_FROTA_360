@@ -2,7 +2,9 @@ ATUALIZAÇÃO DE LAYOUT — FROTA 360
 
 Esta atualização faz apenas ajustes na interface do GitHub Pages:
 - Menu em grade de duas colunas no celular, sem rolagem horizontal.
-- Botões com largura e alinhamento uniformes.
+- Botões de navegação todos em azul com texto branco.
+- Ícones em círculos translúcidos, com aparência arredondada.
+- Botão da tela ativa em azul-marinho para indicar a seleção.
 - Aviso ATENÇÃO movido para o final da tela inicial, abaixo dos indicadores e cartões.
 - Cabeçalho usa a logo horizontal logo-360.png; o ícone quadrado continua reservado ao ícone do aplicativo.
 - Cache do service worker atualizado para carregar os arquivos novos.

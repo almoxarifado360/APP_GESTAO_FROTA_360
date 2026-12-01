@@ -232,3 +232,36 @@ select,input,textarea{width:100%;border:1px solid #cfd9e3;border-radius:22px;bac
   .nav-btn{font-size:13px;min-height:54px;padding:8px 5px;gap:5px}
   .nav-btn span{font-size:17px}
 }
+
+/* Navegação: todos os botões azuis, texto branco e ícones em círculos. */
+.nav .nav-btn,
+.nav .nav-btn:visited{
+  background:var(--blue-action) !important;
+  border:1px solid var(--blue-action) !important;
+  color:#fff !important;
+  box-shadow:0 5px 14px rgba(9,50,114,.18);
+}
+.nav .nav-btn.ativo{
+  background:var(--blue) !important;
+  border-color:var(--blue) !important;
+  color:#fff !important;
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.16),0 5px 14px rgba(9,50,114,.2);
+}
+.nav .nav-btn span{
+  width:34px;
+  height:34px;
+  flex:0 0 34px;
+  display:inline-grid;
+  place-items:center;
+  border-radius:50%;
+  background:rgba(255,255,255,.19);
+  color:#fff;
+  font-size:19px;
+  line-height:1;
+}
+.nav .nav-btn b{color:#fff !important;font-weight:800}
+.nav .nav-btn:focus-visible{outline:3px solid #7dd3fc;outline-offset:3px}
+.nav .nav-btn:active{filter:brightness(.94)}
+@media(max-width:360px){
+  .nav .nav-btn span{width:30px;height:30px;flex-basis:30px;font-size:17px}
+}
