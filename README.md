@@ -29,3 +29,11 @@ A aba `USUARIOS` é criada pelo Apps Script e fica oculta de propósito, pois co
 2. Substitua o conteúdo do `Code.gs` no Apps Script pelo arquivo desta versão.
 3. No Apps Script, use **Implantar → Gerenciar implantações → Editar → Nova versão → Implantar**.
 4. Abra o GitHub Pages, entre com `fernando` e a senha atual. A tela `Usuários` aparecerá para o perfil administrador.
+
+
+### Ajuste do cabeçalho (logo horizontal)
+
+- O cabeçalho da página inicial usa `logo-360.png` (logo horizontal sobre fundo azul), no estilo do app de EPI.
+- `icon-192.png` e `icon-512.png` permanecem como ícones do aplicativo instalado.
+- O cartão de login continua usando `logo-login.png`, com fundo branco.
+- O cache do service worker foi atualizado para `frota-360-v4-logo-horizontal`, para forçar a atualização dos arquivos.
