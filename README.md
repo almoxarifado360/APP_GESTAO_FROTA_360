@@ -1,33 +1,31 @@
 # Gestão de Frota — Grupo 360
 
-Interface web do aplicativo Gestão de Frota 360.
+## Atualização desta versão
+Esta versão inclui a tela administrativa **Usuários**, visível somente para contas com perfil `ADMINISTRADOR`.
 
-## Arquivos
-- `index.html`, `style.css`, `app.js`: interface, formulários e fluxo de login.
-- `manifest.json`, `sw.js`: instalação PWA e cache da interface.
-- `logo-login.png`, `logo-360.png`, `icon-192.png`, `icon-512.png`: identidade visual.
+Na tela, o administrador pode consultar os oito acessos, redefinir senhas para `123456`, ativar/bloquear contas e alterar o perfil entre `ADMINISTRADOR` e `OPERADOR`. A redefinição exige nova senha no próximo login.
 
-## Publicação no GitHub Pages
-1. Envie o conteúdo deste pacote para a raiz do repositório `APP_GESTAO_FROTA_360`.
-2. Confirme em Settings → Pages que a publicação está habilitada para a branch `main` e a pasta raiz.
-3. O `app.js` já aponta para a implantação atual do Google Apps Script da Frota 360.
+## Arquivos do GitHub Pages
+Envie para a raiz do repositório os arquivos `index.html`, `style.css`, `app.js`, `manifest.json`, `sw.js`, `logo-login.png`, `logo-360.png`, `icon-192.png` e `icon-512.png`.
 
-## Backend Google Apps Script
-O arquivo `Code.gs` é fornecido separadamente para ser colado no projeto do Apps Script. Não publique o backend nem dados de usuários em um repositório público.
+## Google Apps Script
+O arquivo `Code.gs` deve ser colado no projeto de Apps Script que está vinculado à planilha da frota. Salve o projeto e depois publique uma **Nova versão** da implantação Web App.
 
-Depois de atualizar o Apps Script:
-1. Execute `configurarSistemaFrota()`.
-2. Execute uma única vez `configurarUsuariosIniciaisFrota()` para gerar as contas que ainda não existem.
-3. Em Implantar → Gerenciar implantações, edite a implantação como Nova versão.
-4. A aplicação exige sessão válida para consultar dados e realizar gravações.
+As funções existentes `configurarSistemaFrota()` e `configurarUsuariosIniciaisFrota()` permanecem válidas. Não é necessário executar novamente o cadastro inicial se os oito usuários já foram criados.
 
-## Segurança
-- Senhas não são gravadas em texto na planilha.
-- O hash HMAC-SHA256 com salt individual fica na aba oculta `USUARIOS`.
-- A chave HMAC fica nas Script Properties do Apps Script.
-- Senha provisória exige troca no primeiro acesso.
-- Sessões duram até 6 horas e podem expirar antes conforme o cache do Apps Script.
-- `ping` e a consulta técnica do estado de autenticação não retornam dados da frota.
-- Nunca coloque dados de veículos, documentos ou credenciais neste repositório público.
+## Sobre a aba USUARIOS
+A aba `USUARIOS` é criada pelo Apps Script e fica oculta de propósito, pois contém os hashes e salts das senhas. A tela `Usuários` dentro do aplicativo é a interface para administrar as contas e nunca exibe senhas, hashes ou salts.
 
-A tela administrativa para redefinir/bloquear usuários ainda não está incluída nesta versão.
+## Proteção
+- Todas as consultas e gravações da frota exigem sessão válida.
+- O servidor revalida o status e o perfil do usuário nas chamadas protegidas. Bloqueios e mudanças de perfil passam a valer imediatamente.
+- Somente administradores podem listar e gerenciar usuários.
+- Senhas não são armazenadas em texto aberto.
+- A senha inicial é `123456` e deve ser trocada no primeiro acesso.
+- A sessão tem duração máxima de 6 horas, sujeita ao prazo do cache do Apps Script.
+
+## Publicação
+1. Atualize os arquivos de interface no repositório `APP_GESTAO_FROTA_360`.
+2. Substitua o conteúdo do `Code.gs` no Apps Script pelo arquivo desta versão.
+3. No Apps Script, use **Implantar → Gerenciar implantações → Editar → Nova versão → Implantar**.
+4. Abra o GitHub Pages, entre com `fernando` e a senha atual. A tela `Usuários` aparecerá para o perfil administrador.

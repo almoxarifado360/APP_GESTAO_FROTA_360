@@ -75,8 +75,8 @@ select,input,textarea{width:100%;border:1px solid #cfd9e3;border-radius:22px;bac
 @media print{body{background:#fff!important}.hero,.nav,#telaInicio,.no-print{display:none!important}.page{margin:0;max-width:none;padding:0}.cautela-documento{border:0;max-width:none;margin:0;padding:8mm}.doc-info{font-size:11px}.cautela-texto{font-size:10px}.cautela-tabela{font-size:9px}}
 
 /* Extensões do módulo Frota — mantém a linguagem visual do EPI 360 */
-.nav{grid-template-columns:repeat(5,minmax(0,1fr))}
-@media(max-width:720px){.nav{grid-template-columns:repeat(5,minmax(112px,1fr));overflow-x:auto;scrollbar-width:thin}.nav-btn{font-size:15px;gap:6px}.nav-btn span{font-size:20px}}
+.nav{grid-template-columns:repeat(5,minmax(0,1fr))}.nav.admin-mode{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:720px){.nav{grid-template-columns:repeat(5,minmax(112px,1fr));overflow-x:auto;scrollbar-width:thin}.nav.admin-mode{grid-template-columns:repeat(6,minmax(112px,1fr))}.nav-btn{font-size:15px;gap:6px}.nav-btn span{font-size:20px}}
 .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}
 .field-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .vehicle-grid,.record-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -174,3 +174,16 @@ select,input,textarea{width:100%;border:1px solid #cfd9e3;border-radius:22px;bac
 .login-message{white-space:pre-line}
 #btnCancelarTrocaSenha{width:100%;margin-top:8px}
 @media(max-width:520px){.account-strip{margin:0 8px 12px;padding:10px 12px;align-items:flex-start;flex-direction:column}.account-actions{width:100%}.account-actions button{flex:1}}
+
+/* Gerenciamento administrativo de usuários */
+.admin-user-list{display:grid;gap:14px}
+.admin-user-card{border:1px solid #e0e7ef;border-radius:18px;padding:16px;background:#fff}
+.admin-user-main{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.admin-user-main strong{display:block;font-size:17px;color:#17263b}
+.admin-user-main span:not(.status-pill){display:block;color:#64748b;font-size:13px;margin-top:4px}
+.admin-user-tags{display:flex;gap:6px;flex-wrap:wrap}
+.admin-user-meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#64748b;font-size:12px;margin:12px 0}
+.admin-user-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.admin-user-actions button{margin:0;min-height:42px;padding:10px 14px;font-size:13px;flex:1 1 150px}
+.danger-btn{border:0;border-radius:14px;background:#b42318;color:#fff;font-weight:800;cursor:pointer;padding:12px 16px}
+@media(max-width:520px){.admin-user-actions{display:grid;grid-template-columns:1fr}.admin-user-actions button{width:100%}.admin-user-meta{display:grid}}

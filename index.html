@@ -58,6 +58,7 @@
   <button id="mChecklist" class="nav-btn" onclick="abrirTela('checklist')"><span>☑</span><b>Checklist</b></button>
   <button id="mLancamentos" class="nav-btn" onclick="abrirTela('lancamentos')"><span>▣</span><b>Lançamentos</b></button>
   <button id="mHistorico" class="nav-btn" onclick="abrirTela('historico')"><span>◷</span><b>Histórico</b></button>
+  <button id="mUsuarios" class="nav-btn hidden" onclick="abrirTela('usuarios')"><span>👥</span><b>Usuários</b></button>
 </nav>
 <div class="account-strip no-print"><span>Usuário conectado: <strong id="usuarioConectado">—</strong></span><div class="account-actions"><button type="button" onclick="abrirAlterarSenha()">Alterar senha</button><button type="button" onclick="sairDoSistema()">Sair</button></div></div>
 
@@ -246,6 +247,14 @@
       <div class="field"><label>Filtrar veículo</label><select id="h_veiculo" onchange="renderHistorico()"><option value="">Todos os veículos</option></select></div>
       <div class="field"><label>Pesquisar</label><input id="h_busca" placeholder="Placa, tipo, descrição..." oninput="renderHistorico()"></div>
       <div id="listaHistorico"><div class="loading">Carregando...</div></div>
+    </div>
+  </section>
+
+  <section id="telaUsuarios" class="hidden">
+    <div class="card">
+      <div class="card-title"><div class="heading-with-icon"><div class="heading-icon">👥</div><div><h2>Gerenciamento de usuários</h2><p>Cadastre permissões, bloqueie acessos e redefina senhas temporárias.</p></div></div><button class="mini-btn" onclick="carregarUsuariosAdmin()">Atualizar</button></div>
+      <div class="attention" style="margin-bottom:16px"><div class="attention-icon">🔐</div><div><strong>ACESSO ADMINISTRATIVO</strong><p>As senhas nunca são exibidas. Ao redefinir, a senha volta para 123456 e o colaborador precisará criar uma nova no próximo acesso.</p></div></div>
+      <div id="listaUsuariosAdmin"><div class="loading">Carregando usuários...</div></div>
     </div>
   </section>
 </main>

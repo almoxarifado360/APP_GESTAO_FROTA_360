@@ -195,6 +195,11 @@ async function entrarNaFrota() {
     const u = sessaoAtual?.usuario || {};
     name.textContent = (u.nome || u.login || 'Usuário') + (u.perfil ? ' · ' + u.perfil : '');
   }
+  const isAdmin = normalizar(sessaoAtual?.usuario?.perfil) === 'ADMINISTRADOR';
+  const adminMenu = document.getElementById('mUsuarios');
+  if (adminMenu) adminMenu.classList.toggle('hidden', !isAdmin);
+  const nav = document.querySelector('.nav');
+  if (nav) nav.classList.toggle('admin-mode', isAdmin);
   abrirTela('inicio');
   await carregarTudo();
 }
@@ -308,7 +313,9 @@ async function carregarHistorico() {
 }
 
 function abrirTela(t) {
-  const keys = ['inicio','veiculos','checklist','lancamentos','historico'];
+  const isAdmin = normalizar(sessaoAtual?.usuario?.perfil) === 'ADMINISTRADOR';
+  if (t === 'usuarios' && !isAdmin) { mostrarErro(new Error('Apenas o administrador pode acessar o gerenciamento de usuários.')); return; }
+  const keys = ['inicio','veiculos','checklist','lancamentos','historico','usuarios'];
   keys.forEach(k => {
     const section = document.getElementById('tela' + k[0].toUpperCase() + k.slice(1));
     if (section) section.classList.toggle('hidden',k !== t);
@@ -320,7 +327,62 @@ function abrirTela(t) {
   if (t === 'historico' && !historico.length) carregarHistorico().catch(mostrarErro);
   if (t === 'checklist') preencherSelectsVeiculos();
   if (t === 'lancamentos') preencherSelectsVeiculos();
+  if (t === 'usuarios') carregarUsuariosAdmin().catch(mostrarErro);
   window.scrollTo({top:0,behavior:'smooth'});
+}
+
+async function carregarUsuariosAdmin() {
+  if (normalizar(sessaoAtual?.usuario?.perfil) !== 'ADMINISTRADOR') throw new Error('Apenas administradores podem gerenciar usuários.');
+  const box = document.getElementById('listaUsuariosAdmin');
+  if (box) box.innerHTML = '<div class="loading">Carregando usuários...</div>';
+  const list = await apiGet('listarUsuariosAdmin');
+  renderUsuariosAdmin(Array.isArray(list) ? list : []);
+}
+
+function renderUsuariosAdmin(list) {
+  const box = document.getElementById('listaUsuariosAdmin');
+  if (!box) return;
+  if (!list.length) { box.innerHTML = '<div class="empty-state">Nenhum usuário cadastrado.</div>'; return; }
+  box.innerHTML = `<div class="admin-user-list">${list.map(u => {
+    const ativo = normalizar(u.ativo) === 'SIM';
+    const force = !!u.exigeTroca;
+    const isSelf = u.login === sessaoAtual?.usuario?.login;
+    return `<article class="admin-user-card">
+      <div class="admin-user-main"><div><strong>${esc(u.nome)}</strong><span>@${esc(u.login)}</span></div><div class="admin-user-tags"><span class="status-pill ${ativo?'ok':'bad'}">${ativo?'ATIVO':'BLOQUEADO'}</span><span class="status-pill">${esc(u.perfil)}</span>${force?'<span class="status-pill warn">TROCA DE SENHA PENDENTE</span>':''}</div></div>
+      <div class="admin-user-meta"><span>Último acesso: ${esc(u.ultimoLogin || 'Ainda não acessou')}</span><span>Cadastro: ${esc(u.criadoEm || '—')}</span></div>
+      <div class="admin-user-actions">
+        <button class="outline-btn" type="button" onclick="administrarUsuarioUI('${js(u.login)}','redefinirSenha')">Redefinir senha</button>
+        <button class="outline-btn" type="button" onclick="alterarPerfilUsuarioUI('${js(u.login)}','${js(u.perfil)}')">Alterar perfil</button>
+        ${isSelf ? '<span class="muted">Sua própria conta</span>' : `<button class="${ativo?'danger-btn':'primary-btn'}" type="button" onclick="administrarUsuarioUI('${js(u.login)}','${ativo?'bloquear':'ativar'}')">${ativo?'Bloquear acesso':'Ativar acesso'}</button>`}
+      </div>
+    </article>`;
+  }).join('')}</div>`;
+}
+
+async function administrarUsuarioUI(login, operacao) {
+  const reset = operacao === 'redefinirSenha';
+  const status = operacao === 'bloquear' ? 'NAO' : 'SIM';
+  const prompt = reset
+    ? `Redefinir a senha de ${login} para 123456? O usuário terá que criar outra senha no próximo acesso.`
+    : (operacao === 'bloquear' ? `Bloquear o acesso de ${login}?` : `Reativar o acesso de ${login}?`);
+  if (!window.confirm(prompt)) return;
+  try {
+    const result = await enviarPost({ acao:'administrarUsuario', operacao: reset ? 'redefinirSenha' : 'alterarStatus', login, ativo:status });
+    mostrarSucesso(result.mensagem || 'Usuário atualizado.');
+    await carregarUsuariosAdmin();
+  } catch (e) { mostrarErro(e); }
+}
+
+async function alterarPerfilUsuarioUI(login, perfilAtual) {
+  const novo = window.prompt('Digite ADMINISTRADOR ou OPERADOR:', normalizar(perfilAtual));
+  if (!novo) return;
+  const perfil = normalizar(novo);
+  if (!['ADMINISTRADOR','OPERADOR'].includes(perfil)) { mostrarErro(new Error('Perfil inválido. Use ADMINISTRADOR ou OPERADOR.')); return; }
+  try {
+    const result = await enviarPost({ acao:'administrarUsuario', operacao:'alterarPerfil', login, perfil });
+    mostrarSucesso(result.mensagem || 'Perfil atualizado.');
+    await carregarUsuariosAdmin();
+  } catch (e) { mostrarErro(e); }
 }
 
 function renderUltimas(list) {
