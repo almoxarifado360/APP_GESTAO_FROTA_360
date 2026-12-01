@@ -46,7 +46,7 @@
 <div id="appShell" class="hidden">
 <header class="hero">
   <div class="hero-inner">
-    <img class="brand-logo" src="icon-512.png" alt="Grupo 360">
+    <img class="brand-logo" src="logo-360.png" alt="Grupo 360 Manutenção">
     <h1>GESTÃO DE FROTA</h1>
     <p>Cadastro, vistoria, manutenção e histórico dos veículos</p>
   </div>
@@ -67,10 +67,6 @@
   <div id="mensagem" class="message"></div>
 
   <section id="telaInicio">
-    <div class="attention">
-      <div class="attention-icon">⚠️</div>
-      <div><strong>ATENÇÃO</strong><p>Registre as vistorias, manutenções, abastecimentos, documentos e ocorrências para manter o histórico individual de cada veículo da frota.</p></div>
-    </div>
     <div class="stats-grid">
       <article class="stat-card"><div class="stat-icon">🚙</div><div><span>Veículos ativos</span><strong id="kpiAtivos">—</strong></div></article>
       <article class="stat-card"><div class="stat-icon">🔧</div><div><span>Em manutenção</span><strong id="kpiManutencao">—</strong></div></article>
@@ -84,6 +80,10 @@
     <div class="card">
       <div class="card-title"><div class="heading-with-icon"><div class="heading-icon">🚘</div><div><h2>Frota cadastrada</h2><p>Acesso rápido às fichas dos veículos.</p></div></div><button class="mini-btn" onclick="abrirTela('veiculos')">Ver frota</button></div>
       <div id="resumoVeiculos" class="vehicle-grid"><div class="loading">Carregando...</div></div>
+    </div>
+    <div class="attention attention-bottom">
+      <div class="attention-icon">⚠️</div>
+      <div><strong>ATENÇÃO</strong><p>Registre as vistorias, manutenções, abastecimentos, documentos e ocorrências para manter o histórico individual de cada veículo da frota.</p></div>
     </div>
   </section>
 

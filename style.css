@@ -189,3 +189,46 @@ select,input,textarea{width:100%;border:1px solid #cfd9e3;border-radius:22px;bac
 @media(max-width:520px){.admin-user-actions{display:grid;grid-template-columns:1fr}.admin-user-actions button{width:100%}.admin-user-meta{display:grid}}
 
 .request-card{border:1px solid #dce4ee;border-radius:14px;padding:15px;margin:10px 0;background:#fff}.request-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.request-head strong,.request-head span{display:block}.request-head span,.request-meta{font-size:12px;color:#667085;margin-top:4px}.request-card p{margin:12px 0;line-height:1.5}.request-meta{display:flex;gap:16px;flex-wrap:wrap}.request-response{background:#eef5ff;border-radius:9px;padding:10px;margin-top:10px;font-size:13px}.request-actions{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}.request-actions select{max-width:260px}.request-actions button{width:auto;margin:0}@media(max-width:650px){.request-head{display:block}.request-actions{display:grid;grid-template-columns:1fr}.request-actions select,.request-actions button{width:100%;max-width:none}}
+
+
+/* Ajuste de navegação móvel: todos os botões visíveis sem rolagem lateral. */
+@media(max-width:720px){
+  .nav,
+  .nav.admin-mode,
+  .nav.gestor-mode{
+    width:100%;
+    max-width:100%;
+    padding:0 12px;
+    margin:16px auto 0;
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:9px;
+    overflow-x:hidden;
+    overflow-y:visible;
+    scrollbar-width:none;
+  }
+  .nav::-webkit-scrollbar{display:none}
+  .nav-btn{
+    width:100%;
+    min-width:0;
+    min-height:58px;
+    padding:10px 8px;
+    border-radius:16px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:7px;
+    font-size:14px;
+    line-height:1.15;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+  .nav-btn span{font-size:19px;flex:0 0 auto}
+  .nav-btn b{text-align:center;min-width:0}
+  .attention-bottom{margin-top:22px;margin-bottom:4px}
+}
+@media(max-width:360px){
+  .nav{padding:0 9px;gap:7px}
+  .nav-btn{font-size:13px;min-height:54px;padding:8px 5px;gap:5px}
+  .nav-btn span{font-size:17px}
+}
