@@ -1,4 +1,4 @@
-const CACHE_NAME = 'frota-360-v4-logo-horizontal';
+const CACHE_NAME = 'frota-360-v4-perfis-solicitacoes';
 const CORE = ['./','./index.html','./style.css','./app.js','./manifest.json','./logo-360.png','./logo-login.png','./icon-192.png','./icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));

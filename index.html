@@ -46,7 +46,7 @@
 <div id="appShell" class="hidden">
 <header class="hero">
   <div class="hero-inner">
-    <img class="brand-logo" src="logo-360.png" alt="Grupo 360 Manutenção">
+    <img class="brand-logo" src="icon-512.png" alt="Grupo 360">
     <h1>GESTÃO DE FROTA</h1>
     <p>Cadastro, vistoria, manutenção e histórico dos veículos</p>
   </div>
@@ -57,6 +57,7 @@
   <button id="mVeiculos" class="nav-btn" onclick="abrirTela('veiculos')"><span>🚙</span><b>Veículos</b></button>
   <button id="mChecklist" class="nav-btn" onclick="abrirTela('checklist')"><span>☑</span><b>Checklist</b></button>
   <button id="mLancamentos" class="nav-btn" onclick="abrirTela('lancamentos')"><span>▣</span><b>Lançamentos</b></button>
+  <button id="mSolicitacoes" class="nav-btn" onclick="abrirTela('solicitacoes')"><span>🔧</span><b>Solicitações</b></button>
   <button id="mHistorico" class="nav-btn" onclick="abrirTela('historico')"><span>◷</span><b>Histórico</b></button>
   <button id="mUsuarios" class="nav-btn hidden" onclick="abrirTela('usuarios')"><span>👥</span><b>Usuários</b></button>
 </nav>
@@ -76,7 +77,7 @@
       <article class="stat-card"><div class="stat-icon">☑</div><div><span>Checklists no mês</span><strong id="kpiChecklists">—</strong></div></article>
       <article class="stat-card"><div class="stat-icon">📄</div><div><span>Documentos vencendo</span><strong id="kpiDocumentos">—</strong></div></article>
     </div>
-    <div class="card">
+    <div id="cardUltimasMovimentacoes" class="card">
       <div class="card-title"><div class="heading-with-icon"><div class="heading-icon">🕘</div><div><h2>Últimas movimentações</h2><p>Registros recentes de toda a frota.</p></div></div><button class="mini-btn" onclick="carregarInicio()">Atualizar</button></div>
       <div id="ultimasMovimentacoes" class="latest-list"><div class="loading">Carregando...</div></div>
     </div>
@@ -87,7 +88,7 @@
   </section>
 
   <section id="telaVeiculos" class="hidden">
-    <div class="card no-print">
+    <div id="formCadastroVeiculo" class="card no-print">
       <div class="card-title"><div class="heading-with-icon"><div class="heading-icon">🚙</div><div><h2 id="tituloFormVeiculo">Cadastro de veículos</h2><p>Cadastre e mantenha os dados principais de cada veículo.</p></div></div></div>
       <input id="v_id" type="hidden">
       <div class="field-grid">
@@ -116,7 +117,7 @@
     </div>
     <div class="card">
       <div class="card-title"><div class="heading-with-icon"><div class="heading-icon">📋</div><div><h2>Veículos cadastrados</h2><p>Consulte, edite ou imprima a ficha individual.</p></div></div><button class="mini-btn" onclick="carregarVeiculos()">Atualizar</button></div>
-      <div class="search-row"><input id="buscaVeiculo" placeholder="Buscar por placa, marca ou modelo..." oninput="renderVeiculos()"><button class="mini-btn" onclick="limparFormVeiculo();document.getElementById('v_placa').focus()">＋ Novo</button></div>
+      <div class="search-row"><input id="buscaVeiculo" placeholder="Buscar por placa, marca ou modelo..." oninput="renderVeiculos()"><button id="btnNovoVeiculo" class="mini-btn" onclick="limparFormVeiculo();document.getElementById('v_placa').focus()">＋ Novo</button></div>
       <div id="listaVeiculos" class="vehicle-grid" style="margin-top:16px"><div class="loading">Carregando...</div></div>
     </div>
     <div id="fichaVeiculoResultado"></div>
@@ -238,6 +239,26 @@
       <div class="field"><label>Observações</label><textarea id="d_obs"></textarea></div>
       <div class="photo-box"><label class="photo-action no-print" for="d_arquivo">＋ Anexar documento (PDF ou foto)</label><input id="d_arquivo" type="file" accept="application/pdf,image/*" onchange="mostrarArquivos('d_arquivo','d_arquivoPreview')"><div id="d_arquivoPreview" class="media-preview"></div></div>
       <button class="primary-btn big-btn" onclick="salvarLancamento('documento')">✓ SALVAR DOCUMENTO</button>
+    </div>
+  </section>
+
+
+  <section id="telaSolicitacoes" class="hidden">
+    <div class="card">
+      <div class="card-title"><div class="heading-with-icon"><div class="heading-icon">🔧</div><div><h2>Indicar manutenção necessária</h2><p>Informe um problema identificado no veículo. A gestão avaliará a solicitação.</p></div></div></div>
+      <div class="field-grid">
+        <div class="field"><label>Veículo <b>*</b></label><select id="s_veiculo"><option value="">Selecione...</option></select></div>
+        <div class="field"><label>Data</label><input id="s_data" type="date"></div>
+        <div class="field"><label>Quilometragem</label><input id="s_km" type="number" min="0"></div>
+        <div class="field"><label>Prioridade</label><select id="s_prioridade"><option value="BAIXA">Baixa</option><option value="MEDIA" selected>Média</option><option value="ALTA">Alta</option><option value="URGENTE">Urgente</option></select></div>
+      </div>
+      <div class="field"><label>Descreva a manutenção necessária <b>*</b></label><textarea id="s_descricao" placeholder="Informe o problema, ruído, falha ou serviço que precisa ser avaliado..."></textarea></div>
+      <div class="photo-box"><label class="photo-action no-print" for="s_midias">＋ Anexar fotos e vídeos</label><input id="s_midias" type="file" accept="image/*,video/*" capture="environment" multiple onchange="mostrarArquivos('s_midias','s_midiasPreview')"><div id="s_midiasPreview" class="media-preview"></div></div>
+      <button id="btnSalvarSolicitacao" class="primary-btn big-btn" onclick="salvarSolicitacaoManutencao()">ENVIAR SOLICITAÇÃO</button>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="heading-with-icon"><div class="heading-icon">📋</div><div><h2>Solicitações de manutenção</h2><p>Operadores acompanham suas solicitações; gestores e administradores acompanham toda a fila.</p></div></div><button class="mini-btn" onclick="carregarSolicitacoesManutencao()">Atualizar</button></div>
+      <div id="listaSolicitacoesManutencao"><div class="loading">Carregando solicitações...</div></div>
     </div>
   </section>
 

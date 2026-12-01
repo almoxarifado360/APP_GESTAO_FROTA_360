@@ -17,7 +17,19 @@ let assinaturas = {};
 let telaAtual = 'inicio';
 let sessaoAtual = null;
 let trocaSenhaObrigatoria = false;
+
 const SESSION_STORAGE_KEY = 'FROTA360_SESSAO';
+
+function perfilAtualFrota() { return normalizar(sessaoAtual?.usuario?.perfil || 'OPERADOR'); }
+function ehAdminFrota() { return perfilAtualFrota().includes('ADMIN'); }
+function ehGestorFrota() { return perfilAtualFrota().includes('GESTOR'); }
+function podeGerirFrota() { return ehAdminFrota() || ehGestorFrota(); }
+function rotuloPerfilFrota(perfil) {
+  const p = normalizar(perfil);
+  if (p.includes('ADMIN')) return 'ADMINISTRADOR · NÍVEL 1';
+  if (p.includes('GESTOR')) return 'GESTOR · NÍVEL 2';
+  return 'OPERADOR · NÍVEL 3';
+}
 
 window.addEventListener('load', async () => {
   montarChecklist();
@@ -29,7 +41,7 @@ window.addEventListener('load', async () => {
 
 function definirDatasIniciais() {
   const hoje = dataLocalISO();
-  ['c_data','m_data','a_data','o_data'].forEach(id => { const el = document.getElementById(id); if (el && !el.value) el.value = hoje; });
+  ['c_data','m_data','a_data','o_data','s_data'].forEach(id => { const el = document.getElementById(id); if (el && !el.value) el.value = hoje; });
   const hora = document.getElementById('c_hora');
   if (hora && !hora.value) hora.value = new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 }
@@ -195,11 +207,35 @@ async function entrarNaFrota() {
     const u = sessaoAtual?.usuario || {};
     name.textContent = (u.nome || u.login || 'Usuário') + (u.perfil ? ' · ' + u.perfil : '');
   }
-  const isAdmin = normalizar(sessaoAtual?.usuario?.perfil) === 'ADMINISTRADOR';
-  const adminMenu = document.getElementById('mUsuarios');
-  if (adminMenu) adminMenu.classList.toggle('hidden', !isAdmin);
+  const isAdmin = ehAdminFrota();
+  const canManage = podeGerirFrota();
+  const menuUsers = document.getElementById('mUsuarios');
+  const menuChecklist = document.getElementById('mChecklist');
+  const menuHistory = document.getElementById('mHistorico');
+  const menuRequests = document.getElementById('mSolicitacoes');
+  if (menuUsers) menuUsers.classList.toggle('hidden', !isAdmin);
+  if (menuChecklist) menuChecklist.classList.toggle('hidden', !canManage);
+  if (menuHistory) menuHistory.classList.toggle('hidden', !canManage);
+  if (menuRequests) menuRequests.classList.remove('hidden');
   const nav = document.querySelector('.nav');
-  if (nav) nav.classList.toggle('admin-mode', isAdmin);
+  if (nav) { nav.classList.toggle('admin-mode', isAdmin); nav.classList.toggle('gestor-mode', ehGestorFrota()); }
+  const recentCard = document.getElementById('cardUltimasMovimentacoes');
+  if (recentCard) recentCard.classList.toggle('hidden', !canManage);
+  const vehicleForm = document.getElementById('formCadastroVeiculo');
+  const newVehicle = document.getElementById('btnNovoVeiculo');
+  if (vehicleForm) vehicleForm.classList.toggle('hidden', !isAdmin);
+  if (newVehicle) newVehicle.classList.toggle('hidden', !isAdmin);
+  const maintenanceTab = document.getElementById('tipoManutencao');
+  const documentTab = document.getElementById('tipoDocumento');
+  const maintenanceForm = document.getElementById('formManutencao');
+  const documentForm = document.getElementById('formDocumento');
+  if (maintenanceTab) maintenanceTab.classList.toggle('hidden', !canManage);
+  if (documentTab) documentTab.classList.toggle('hidden', !canManage);
+  if (!canManage) {
+    if (maintenanceForm) maintenanceForm.classList.add('hidden');
+    if (documentForm) documentForm.classList.add('hidden');
+    abrirTipoLancamento('abastecimento');
+  }
   abrirTela('inicio');
   await carregarTudo();
 }
@@ -275,7 +311,9 @@ async function sairDoSistema() {
 }
 async function carregarTudo() {
   try {
-    await Promise.all([carregarInicio(),carregarVeiculos(),carregarCondutores(),carregarHistorico()]);
+    const jobs = [carregarInicio(), carregarVeiculos(), carregarCondutores(), carregarSolicitacoesManutencao()];
+    if (podeGerirFrota()) jobs.push(carregarHistorico());
+    await Promise.all(jobs);
   } catch (e) { mostrarErro(e); }
 }
 async function carregarInicio() {
@@ -313,9 +351,9 @@ async function carregarHistorico() {
 }
 
 function abrirTela(t) {
-  const isAdmin = normalizar(sessaoAtual?.usuario?.perfil) === 'ADMINISTRADOR';
-  if (t === 'usuarios' && !isAdmin) { mostrarErro(new Error('Apenas o administrador pode acessar o gerenciamento de usuários.')); return; }
-  const keys = ['inicio','veiculos','checklist','lancamentos','historico','usuarios'];
+  if (t === 'usuarios' && !ehAdminFrota()) { mostrarErro(new Error('Apenas administradores podem acessar usuários.')); return; }
+  if ((t === 'checklist' || t === 'historico') && !podeGerirFrota()) { mostrarErro(new Error('Seu perfil não tem acesso a esta área.')); return; }
+  const keys = ['inicio','veiculos','checklist','lancamentos','solicitacoes','historico','usuarios'];
   keys.forEach(k => {
     const section = document.getElementById('tela' + k[0].toUpperCase() + k.slice(1));
     if (section) section.classList.toggle('hidden',k !== t);
@@ -323,10 +361,14 @@ function abrirTela(t) {
     if (btn) btn.classList.toggle('ativo',k === t);
   });
   telaAtual = t; esconderMensagem();
-  if (t === 'veiculos') { renderVeiculos(); }
-  if (t === 'historico' && !historico.length) carregarHistorico().catch(mostrarErro);
+  if (t === 'veiculos') renderVeiculos();
+  if (t === 'historico' && podeGerirFrota() && !historico.length) carregarHistorico().catch(mostrarErro);
   if (t === 'checklist') preencherSelectsVeiculos();
-  if (t === 'lancamentos') preencherSelectsVeiculos();
+  if (t === 'lancamentos') {
+    preencherSelectsVeiculos();
+    if (!podeGerirFrota()) abrirTipoLancamento('abastecimento');
+  }
+  if (t === 'solicitacoes') { preencherSelectsVeiculos(); carregarSolicitacoesManutencao().catch(mostrarErro); }
   if (t === 'usuarios') carregarUsuariosAdmin().catch(mostrarErro);
   window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -348,7 +390,7 @@ function renderUsuariosAdmin(list) {
     const force = !!u.exigeTroca;
     const isSelf = u.login === sessaoAtual?.usuario?.login;
     return `<article class="admin-user-card">
-      <div class="admin-user-main"><div><strong>${esc(u.nome)}</strong><span>@${esc(u.login)}</span></div><div class="admin-user-tags"><span class="status-pill ${ativo?'ok':'bad'}">${ativo?'ATIVO':'BLOQUEADO'}</span><span class="status-pill">${esc(u.perfil)}</span>${force?'<span class="status-pill warn">TROCA DE SENHA PENDENTE</span>':''}</div></div>
+      <div class="admin-user-main"><div><strong>${esc(u.nome)}</strong><span>@${esc(u.login)}</span></div><div class="admin-user-tags"><span class="status-pill ${ativo?'ok':'bad'}">${ativo?'ATIVO':'BLOQUEADO'}</span><span class="status-pill">${esc(rotuloPerfilFrota(u.perfil))}</span>${force?'<span class="status-pill warn">TROCA DE SENHA PENDENTE</span>':''}</div></div>
       <div class="admin-user-meta"><span>Último acesso: ${esc(u.ultimoLogin || 'Ainda não acessou')}</span><span>Cadastro: ${esc(u.criadoEm || '—')}</span></div>
       <div class="admin-user-actions">
         <button class="outline-btn" type="button" onclick="administrarUsuarioUI('${js(u.login)}','redefinirSenha')">Redefinir senha</button>
@@ -374,10 +416,10 @@ async function administrarUsuarioUI(login, operacao) {
 }
 
 async function alterarPerfilUsuarioUI(login, perfilAtual) {
-  const novo = window.prompt('Digite ADMINISTRADOR ou OPERADOR:', normalizar(perfilAtual));
+  const novo = window.prompt('Digite ADMINISTRADOR (nível 1), GESTOR (nível 2) ou OPERADOR (nível 3):', normalizar(perfilAtual));
   if (!novo) return;
   const perfil = normalizar(novo);
-  if (!['ADMINISTRADOR','OPERADOR'].includes(perfil)) { mostrarErro(new Error('Perfil inválido. Use ADMINISTRADOR ou OPERADOR.')); return; }
+  if (!['ADMINISTRADOR','GESTOR','OPERADOR'].includes(perfil)) { mostrarErro(new Error('Perfil inválido. Use ADMINISTRADOR, GESTOR ou OPERADOR.')); return; }
   try {
     const result = await enviarPost({ acao:'administrarUsuario', operacao:'alterarPerfil', login, perfil });
     mostrarSucesso(result.mensagem || 'Perfil atualizado.');
@@ -395,17 +437,24 @@ function renderResumoVeiculos() {
   const box = document.getElementById('resumoVeiculos'); if (!box) return;
   const list = veiculos.slice(0,4);
   if (!list.length) { box.innerHTML = '<div class="empty-state">Cadastre o primeiro veículo para começar.</div>'; return; }
-  box.innerHTML = list.map(v => `<article class="vehicle-card"><div class="vehicle-head"><div><div class="vehicle-title">${esc(v.PLACA||'')}</div><div class="vehicle-sub">${esc(v.MARCA||'')} ${esc(v.MODELO||'')}</div></div>${pill(v.STATUS||'ATIVO')}</div><div class="vehicle-meta"><span>KM: ${fmtNum(v.KM_ATUAL)}</span><span>${esc(v.ANO||'')}</span></div><div class="vehicle-actions"><button class="primary" onclick="abrirFicha('${js(v.ID_VEICULO)}')">Ficha completa</button></div></article>`).join('');
+  box.innerHTML = list.map(v => `<article class="vehicle-card"><div class="vehicle-head"><div><div class="vehicle-title">${esc(v.PLACA||'')}</div><div class="vehicle-sub">${esc(v.MARCA||'')} ${esc(v.MODELO||'')}</div></div>${pill(v.STATUS||'ATIVO')}</div><div class="vehicle-meta"><span>KM: ${fmtNum(v.KM_ATUAL)}</span><span>${esc(v.ANO||'')}</span></div>${podeGerirFrota()?`<div class="vehicle-actions"><button class="primary" onclick="abrirFicha('${js(v.ID_VEICULO)}')">Ficha completa</button></div>`:''}</article>`).join('');
 }
 function renderVeiculos() {
   const box = document.getElementById('listaVeiculos'); if (!box) return;
   const term = normalizar(document.getElementById('buscaVeiculo')?.value || '');
   const list = veiculos.filter(v => !term || normalizar([v.PLACA,v.MARCA,v.MODELO,v.MOTORISTA_PADRAO,v.SETOR].join(' ')).includes(term));
   if (!list.length) { box.innerHTML = '<div class="empty-state">Nenhum veículo encontrado. Cadastre um veículo acima.</div>'; return; }
-  box.innerHTML = list.map(v => `<article class="vehicle-card"><div class="vehicle-head"><div><div class="vehicle-title">${esc(v.PLACA||'')}</div><div class="vehicle-sub">${esc(v.MARCA||'')} ${esc(v.MODELO||'')} · ${esc(v.ANO||'')}</div></div>${pill(v.STATUS||'ATIVO')}</div><div class="vehicle-meta"><span><b>KM:</b> ${fmtNum(v.KM_ATUAL)}</span><span><b>Cor:</b> ${esc(v.COR||'—')}</span><span><b>Motorista:</b> ${esc(v.MOTORISTA_PADRAO||'—')}</span><span><b>Setor:</b> ${esc(v.SETOR||'—')}</span></div><div class="vehicle-actions"><button onclick="editarVeiculo('${js(v.ID_VEICULO)}')">Editar</button><button class="primary" onclick="abrirFicha('${js(v.ID_VEICULO)}')">Ficha completa</button><button onclick="abrirChecklistVeiculo('${js(v.ID_VEICULO)}')">Vistoriar</button></div></article>`).join('');
+  box.innerHTML = list.map(v => {
+    const actions = ehAdminFrota()
+      ? `<button onclick="editarVeiculo('${js(v.ID_VEICULO)}')">Editar veículo</button><button class="primary" onclick="abrirFicha('${js(v.ID_VEICULO)}')">Ficha completa</button><button onclick="abrirChecklistVeiculo('${js(v.ID_VEICULO)}')">Vistoriar</button>`
+      : podeGerirFrota()
+        ? `<button class="primary" onclick="abrirFicha('${js(v.ID_VEICULO)}')">Ficha completa</button><button onclick="abrirChecklistVeiculo('${js(v.ID_VEICULO)}')">Vistoriar</button>`
+        : '';
+    return `<article class="vehicle-card"><div class="vehicle-head"><div><div class="vehicle-title">${esc(v.PLACA||'')}</div><div class="vehicle-sub">${esc(v.MARCA||'')} ${esc(v.MODELO||'')} · ${esc(v.ANO||'')}</div></div>${pill(v.STATUS||'ATIVO')}</div><div class="vehicle-meta"><span><b>KM:</b> ${fmtNum(v.KM_ATUAL)}</span><span><b>Cor:</b> ${esc(v.COR||'—')}</span><span><b>Motorista:</b> ${esc(v.MOTORISTA_PADRAO||'—')}</span><span><b>Setor:</b> ${esc(v.SETOR||'—')}</span></div>${actions?`<div class="vehicle-actions">${actions}</div>`:''}</article>`;
+  }).join('');
 }
 function preencherSelectsVeiculos() {
-  const ids = ['c_veiculo','m_veiculo','a_veiculo','o_veiculo','d_veiculo','h_veiculo'];
+  const ids = ['c_veiculo','m_veiculo','a_veiculo','o_veiculo','d_veiculo','h_veiculo','s_veiculo'];
   ids.forEach(id => {
     const el = document.getElementById(id); if (!el) return;
     const current = el.value;
@@ -414,7 +463,7 @@ function preencherSelectsVeiculos() {
     if (current) el.value = current;
   });
 }
-function abrirChecklistVeiculo(id) { abrirTela('checklist'); const el = document.getElementById('c_veiculo'); el.value = id; preencherDadosChecklistVeiculo(); }
+function abrirChecklistVeiculo(id) { if (!podeGerirFrota()) { mostrarErro(new Error('Somente gestores e administradores podem realizar checklists.')); return; } abrirTela('checklist'); const el = document.getElementById('c_veiculo'); el.value = id; preencherDadosChecklistVeiculo(); }
 
 function dadosFormularioVeiculo() {
   const val = id => document.getElementById(id).value.trim();
@@ -426,6 +475,7 @@ function dadosFormularioVeiculo() {
   };
 }
 async function salvarVeiculo() {
+  if (!ehAdminFrota()) { mostrarErro(new Error('Somente administradores podem cadastrar ou alterar veículos.')); return; }
   const btn = document.getElementById('btnSalvarVeiculo'); const original = btn.textContent;
   try {
     const payload = dadosFormularioVeiculo();
@@ -438,6 +488,7 @@ async function salvarVeiculo() {
   finally { btn.disabled = false; btn.textContent = original; }
 }
 function editarVeiculo(id) {
+  if (!ehAdminFrota()) { mostrarErro(new Error('Somente administradores podem editar veículos.')); return; }
   const v = veiculos.find(x => String(x.ID_VEICULO) === String(id)); if (!v) return;
   const map = {ID_VEICULO:'v_id',PLACA:'v_placa',MARCA:'v_marca',MODELO:'v_modelo',ANO:'v_ano',COR:'v_cor',TIPO_VEICULO:'v_tipo',COMBUSTIVEL:'v_combustivel',GNV:'v_gnv',KM_ATUAL:'v_km',MOTORISTA_PADRAO:'v_motorista',SETOR:'v_setor',STATUS:'v_status',RENAVAM:'v_renavam',CHASSI:'v_chassi',OBSERVACOES:'v_obs'};
   Object.keys(map).forEach(k => document.getElementById(map[k]).value = v[k] ?? '');
@@ -489,6 +540,7 @@ function preencherDadosChecklistVeiculo() {
 }
 document.addEventListener('change',e=>{ if(e.target && e.target.id==='c_veiculo') preencherDadosChecklistVeiculo(); });
 async function salvarChecklist() {
+  if (!podeGerirFrota()) { mostrarErro(new Error('Somente gestores e administradores podem registrar checklists.')); return; }
   const btn=document.getElementById('btnSalvarChecklist');
   try {
     const payload={acao:'salvarChecklist',ID_VEICULO:val('c_veiculo'),MOTORISTA:val('c_motorista'),RESPONSAVEL:val('c_responsavel'),DATA:val('c_data'),HORA:val('c_hora'),KM:val('c_km'),COMBUSTIVEL:val('c_combustivel'),GNV:val('c_gnv'),CRLV:val('c_crlv'),COR:val('c_cor'),OBSERVACOES:val('c_obs'),ITENS:getChecklistItens()};
@@ -509,6 +561,7 @@ function limparChecklist(){
 }
 
 function abrirTipoLancamento(type) {
+  if (!podeGerirFrota() && (type === 'manutencao' || type === 'documento')) { mostrarErro(new Error('Seu perfil não pode registrar manutenção concluída ou documentos.')); type = 'abastecimento'; }
   ['manutencao','abastecimento','ocorrencia','documento'].forEach(t=>{
     document.getElementById('form'+t[0].toUpperCase()+t.slice(1)).classList.toggle('hidden',t!==type);
     document.getElementById('tipo'+t[0].toUpperCase()+t.slice(1)).classList.toggle('active',t===type);
@@ -517,6 +570,7 @@ function abrirTipoLancamento(type) {
 function calcularAbastecimento(){const l=Number(val('a_litros')),unit=Number(val('a_valorLitro'));if(l>0&&unit>0)document.getElementById('a_valorTotal').value=(l*unit).toFixed(2);}
 function calcularValorLitro(){const l=Number(val('a_litros')),total=Number(val('a_valorTotal'));if(l>0&&total>0)document.getElementById('a_valorLitro').value=(total/l).toFixed(3);}
 async function salvarLancamento(type) {
+  if (!podeGerirFrota() && type === 'manutencao') { mostrarErro(new Error('Operadores devem abrir uma solicitação de manutenção.')); return; }
   const cfg={
     manutencao:{acao:'salvarManutencao',ID_VEICULO:val('m_veiculo'),DATA:val('m_data'),TIPO:val('m_tipo'),STATUS:val('m_status'),KM:val('m_km'),OFICINA:val('m_oficina'),VALOR:val('m_valor'),RESPONSAVEL:val('m_responsavel'),PROXIMA_DATA:val('m_proximaData'),PROXIMA_KM:val('m_proximaKm'),SERVICO:val('m_servico'),PECAS_SERVICOS:val('m_pecas'),OBSERVACOES:val('m_obs'),fileInput:'m_midias'},
     abastecimento:{acao:'salvarAbastecimento',ID_VEICULO:val('a_veiculo'),DATA:val('a_data'),KM:val('a_km'),COMBUSTIVEL:val('a_combustivel'),LITROS:val('a_litros'),VALOR_LITRO:val('a_valorLitro'),VALOR_TOTAL:val('a_valorTotal'),POSTO:val('a_posto'),MOTORISTA:val('a_motorista'),RESPONSAVEL:val('a_responsavel'),OBSERVACOES:val('a_obs'),fileInput:'a_midias'},
@@ -530,18 +584,19 @@ async function salvarLancamento(type) {
     if(type==='ocorrencia'&&!payload.DESCRICAO) throw new Error('Descreva a ocorrência.');
     const inputId=payload.fileInput;delete payload.fileInput;payload.MIDIAS=await coletarMidias(inputId);
     const btn=document.querySelector('#form'+type[0].toUpperCase()+type.slice(1)+' .primary-btn');btn.disabled=true;const label=btn.textContent;btn.textContent='SALVANDO...';
-    const r=await enviarPost(payload);mostrarSucesso('✅ '+r.mensagem+'\nArquivos enviados: '+(r.arquivos||0));limparFormularioLancamento(type);await carregarInicio();await carregarHistorico();
+    const r=await enviarPost(payload);mostrarSucesso('✅ '+r.mensagem+'\nArquivos enviados: '+(r.arquivos||0));limparFormularioLancamento(type);await carregarInicio();if(podeGerirFrota())await carregarHistorico();
     btn.disabled=false;btn.textContent=label;
   } catch(e){mostrarErro(e);const btn=document.querySelector('#form'+type[0].toUpperCase()+type.slice(1)+' .primary-btn');if(btn){btn.disabled=false;btn.textContent=type==='manutencao'?'✓ SALVAR MANUTENÇÃO':type==='abastecimento'?'✓ SALVAR ABASTECIMENTO':'✓ SALVAR OCORRÊNCIA';}}
 }
 async function salvarDocumento() {
+  if (!podeGerirFrota()) { mostrarErro(new Error('Somente gestores e administradores podem alterar a documentação.')); return; }
   const btn=document.querySelector('#formDocumento .primary-btn');
   try {
     const payload={acao:'salvarDocumento',ID_VEICULO:val('d_veiculo'),TIPO:val('d_tipo'),NUMERO:val('d_numero'),EMISSAO:val('d_emissao'),VALIDADE:val('d_validade'),RESPONSAVEL:val('d_responsavel'),OBSERVACOES:val('d_obs')};
     if(!payload.ID_VEICULO||!payload.TIPO)throw new Error('Selecione o veículo e o tipo de documento.');
     const files=await coletarMidias('d_arquivo');
     if(files.length)payload.ARQUIVO={nome:files[0].nome,dataUrl:files[0].dataUrl};
-    btn.disabled=true;btn.textContent='SALVANDO DOCUMENTO...';const r=await enviarPost(payload);mostrarSucesso(r.mensagem);limparFormularioLancamento('documento');await carregarInicio();await carregarHistorico();
+    btn.disabled=true;btn.textContent='SALVANDO DOCUMENTO...';const r=await enviarPost(payload);mostrarSucesso(r.mensagem);limparFormularioLancamento('documento');await carregarInicio();if(podeGerirFrota())await carregarHistorico();
   }catch(e){mostrarErro(e);}finally{btn.disabled=false;btn.textContent='✓ SALVAR DOCUMENTO';}
 }
 function limparFormularioLancamento(type){
@@ -576,6 +631,7 @@ async function comprimirImagem(file){
 }
 
 async function abrirFicha(id) {
+  if (!podeGerirFrota()) { mostrarErro(new Error('A ficha completa do veículo é restrita a gestores e administradores.')); return; }
   abrirTela('veiculos');const box=document.getElementById('fichaVeiculoResultado');box.innerHTML='<div class="card"><div class="loading">Carregando ficha completa...</div></div>';
   try{const d=await apiGet('obterFichaVeiculo',{id});if(d.erro)throw new Error(d.erro);renderFichaVeiculo(d);setTimeout(()=>box.scrollIntoView({behavior:'smooth',block:'start'}),100);}catch(e){mostrarErro(e);}
 }
@@ -612,6 +668,59 @@ function renderHistorico() {
   const list=historico.filter(x=>(!id||String(x.ID_VEICULO)===String(id))&&(!term||normalizar([x.TIPO,x.PLACA,x.TITULO,x.DETALHE,x.RESPONSAVEL].join(' ')).includes(term)));
   if(!list.length){box.innerHTML='<div class="empty-state">Nenhum registro encontrado.</div>';return;}
   box.innerHTML=list.map(x=>`<div class="history-row"><div class="history-date">${esc(x.DATA||'')}</div><div class="history-detail"><strong>${esc(x.TIPO)} · ${esc(x.PLACA)}</strong><span>${esc(x.TITULO||'')} · ${esc(x.DETALHE||'')} ${x.RESPONSAVEL?'· '+esc(x.RESPONSAVEL):''}</span></div></div>`).join('');
+}
+
+
+async function carregarSolicitacoesManutencao() {
+  const box = document.getElementById('listaSolicitacoesManutencao');
+  if (!box) return;
+  box.innerHTML = '<div class="loading">Carregando solicitações...</div>';
+  const list = await apiGet('listarSolicitacoesManutencao');
+  renderSolicitacoesManutencao(Array.isArray(list) ? list : []);
+}
+
+function renderSolicitacoesManutencao(list) {
+  const box = document.getElementById('listaSolicitacoesManutencao');
+  if (!box) return;
+  if (!list.length) { box.innerHTML = '<div class="empty-state">Nenhuma solicitação de manutenção registrada.</div>'; return; }
+  box.innerHTML = list.map(item => {
+    const status = item.STATUS || 'PENDENTE';
+    const managerActions = podeGerirFrota() ? `<div class="request-actions"><select id="req_status_${js(item.ID_SOLICITACAO)}"><option ${normalizar(status)==='PENDENTE'?'selected':''}>PENDENTE</option><option ${normalizar(status)==='EM AVALIACAO'?'selected':''}>EM AVALIAÇÃO</option><option ${normalizar(status)==='APROVADA'?'selected':''}>APROVADA</option><option ${normalizar(status)==='AGENDADA'?'selected':''}>AGENDADA</option><option ${normalizar(status)==='EM ANDAMENTO'?'selected':''}>EM ANDAMENTO</option><option ${normalizar(status)==='CONCLUIDA'?'selected':''}>CONCLUÍDA</option><option ${normalizar(status)==='RECUSADA'?'selected':''}>RECUSADA</option></select><button class="primary-btn" onclick="atualizarSolicitacaoUI('${js(item.ID_SOLICITACAO)}')">Atualizar solicitação</button></div>` : '';
+    return `<article class="request-card"><div class="request-head"><div><strong>${esc(item.PLACA||'')} · ${esc(item.DATA||'')}</strong><span>Solicitante: ${esc(item.SOLICITANTE||'—')} · KM: ${fmtNum(item.KM)}</span></div>${pill(status)}</div><p>${esc(item.DESCRICAO||'')}</p><div class="request-meta"><span>Prioridade: <b>${esc(item.PRIORIDADE||'MÉDIA')}</b></span><span>Gestor: ${esc(item.RESPONSAVEL_GESTAO||'Aguardando')}</span><span>Previsão: ${esc(item.DATA_PREVISTA||'—')}</span></div>${item.RESPOSTA_GESTAO?`<div class="request-response"><b>Retorno da gestão:</b> ${esc(item.RESPOSTA_GESTAO)}</div>`:''}${managerActions}</article>`;
+  }).join('');
+}
+
+async function salvarSolicitacaoManutencao() {
+  const btn = document.getElementById('btnSalvarSolicitacao');
+  try {
+    const payload = { acao:'solicitarManutencao', ID_VEICULO:val('s_veiculo'), DATA:val('s_data'), KM:val('s_km'), DESCRICAO:val('s_descricao'), PRIORIDADE:val('s_prioridade') };
+    if (!payload.ID_VEICULO) throw new Error('Selecione o veículo.');
+    if (!payload.DESCRICAO) throw new Error('Descreva a manutenção necessária.');
+    payload.MIDIAS = await coletarMidias('s_midias');
+    btn.disabled = true; btn.textContent = 'ENVIANDO...';
+    const result = await enviarPost(payload);
+    mostrarSucesso(result.mensagem || 'Solicitação enviada.');
+    ['s_veiculo','s_km','s_descricao'].forEach(id => { const el=document.getElementById(id); if(el)el.value=''; });
+    document.getElementById('s_data').value = dataLocalISO();
+    document.getElementById('s_prioridade').value = 'MEDIA';
+    limparArquivos('s_midias','s_midiasPreview');
+    await carregarSolicitacoesManutencao();
+    await carregarInicio();
+  } catch (e) { mostrarErro(e); }
+  finally { if(btn){btn.disabled=false;btn.textContent='ENVIAR SOLICITAÇÃO';} }
+}
+
+async function atualizarSolicitacaoUI(id) {
+  if (!podeGerirFrota()) { mostrarErro(new Error('Somente gestores e administradores podem atualizar solicitações.')); return; }
+  const status = document.getElementById('req_status_'+id)?.value || 'PENDENTE';
+  const resposta = window.prompt('Resposta ou observação da gestão (opcional):','') || '';
+  const dataPrevista = window.prompt('Previsão de atendimento (DD/MM/AAAA ou AAAA-MM-DD, opcional):','') || '';
+  try {
+    const r = await enviarPost({acao:'atualizarSolicitacaoManutencao',ID_SOLICITACAO:id,STATUS:status,RESPOSTA_GESTAO:resposta,DATA_PREVISTA:dataPrevista});
+    mostrarSucesso(r.mensagem || 'Solicitação atualizada.');
+    await carregarSolicitacoesManutencao();
+    if (podeGerirFrota()) await carregarHistorico();
+  } catch(e) { mostrarErro(e); }
 }
 
 function val(id){return document.getElementById(id)?.value?.trim()||'';}
