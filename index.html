@@ -53,12 +53,12 @@
 </header>
 
 <nav class="nav no-print" aria-label="Navegação principal">
-  <button id="mInicio" class="nav-btn ativo" onclick="abrirTela('inicio')"><span>⌂</span><b>Início</b></button>
+  <button id="mInicio" class="nav-btn ativo" onclick="abrirTela('inicio')"><span>🏠</span><b>Início</b></button>
   <button id="mVeiculos" class="nav-btn" onclick="abrirTela('veiculos')"><span>🚙</span><b>Veículos</b></button>
-  <button id="mChecklist" class="nav-btn" onclick="abrirTela('checklist')"><span>☑</span><b>Checklist</b></button>
-  <button id="mLancamentos" class="nav-btn" onclick="abrirTela('lancamentos')"><span>▣</span><b>Lançamentos</b></button>
+  <button id="mChecklist" class="nav-btn" onclick="abrirTela('checklist')"><span>✅</span><b>Checklist</b></button>
+  <button id="mLancamentos" class="nav-btn" onclick="abrirTela('lancamentos')"><span>📜</span><b>Lançamentos</b></button>
   <button id="mSolicitacoes" class="nav-btn" onclick="abrirTela('solicitacoes')"><span>🔧</span><b>Solicitações</b></button>
-  <button id="mHistorico" class="nav-btn" onclick="abrirTela('historico')"><span>◷</span><b>Histórico</b></button>
+  <button id="mHistorico" class="nav-btn" onclick="abrirTela('historico')"><span>🕒</span><b>Histórico</b></button>
   <button id="mUsuarios" class="nav-btn hidden" onclick="abrirTela('usuarios')"><span>👥</span><b>Usuários</b></button>
 </nav>
 <div class="account-strip no-print"><span>Usuário conectado: <strong id="usuarioConectado">—</strong></span><div class="account-actions"><button type="button" onclick="abrirAlterarSenha()">Alterar senha</button><button type="button" onclick="sairDoSistema()">Sair</button></div></div>
@@ -70,11 +70,11 @@
     <div class="stats-grid">
       <article class="stat-card"><div class="stat-icon">🚙</div><div><span>Veículos ativos</span><strong id="kpiAtivos">—</strong></div></article>
       <article class="stat-card"><div class="stat-icon">🔧</div><div><span>Em manutenção</span><strong id="kpiManutencao">—</strong></div></article>
-      <article class="stat-card"><div class="stat-icon">☑</div><div><span>Checklists no mês</span><strong id="kpiChecklists">—</strong></div></article>
+      <article class="stat-card"><div class="stat-icon">✅</div><div><span>Checklists no mês</span><strong id="kpiChecklists">—</strong></div></article>
       <article class="stat-card"><div class="stat-icon">📄</div><div><span>Documentos vencendo</span><strong id="kpiDocumentos">—</strong></div></article>
     </div>
     <div id="cardUltimasMovimentacoes" class="card">
-      <div class="card-title"><div class="heading-with-icon"><div class="heading-icon">🕘</div><div><h2>Últimas movimentações</h2><p>Registros recentes de toda a frota.</p></div></div><button class="mini-btn" onclick="carregarInicio()">Atualizar</button></div>
+      <div class="card-title"><div class="heading-with-icon"><div class="heading-icon">🕒</div><div><h2>Últimas movimentações</h2><p>Registros recentes de toda a frota.</p></div></div><button class="mini-btn" onclick="carregarInicio()">Atualizar</button></div>
       <div id="ultimasMovimentacoes" class="latest-list"><div class="loading">Carregando...</div></div>
     </div>
     <div class="card">

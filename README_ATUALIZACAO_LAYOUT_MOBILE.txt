@@ -17,3 +17,12 @@ INSTALAÇÃO
 5. No celular, feche completamente o app e abra novamente. Se ainda aparecer a versão antiga, atualize a página ou limpe os dados do site para renovar o cache.
 
 Não é necessário alterar nem reimplantar o Google Apps Script para esta mudança visual.
+
+
+ATUALIZACAO VISUAL v7 - CONTORNO AZUL-MARINHO
+- Botoes do menu agora brancos, com contorno azul-marinho (#082c63) e texto azul-marinho.
+- Estado selecionado permanece claro, com contorno reforcado.
+- Indicadores (Veiculos ativos, Em manutencao, Checklists e Documentos) e cartoes principais da home recebem o mesmo contorno.
+- Icones do menu: Inicio 🏠, Veiculos 🚙, Checklist ✅, Lancamentos 📜, Solicitacoes 🔧, Historico 🕒, Usuarios 👥.
+- Cache do aplicativo atualizado para v7.
+- Nao exige alteracao no Apps Script.
