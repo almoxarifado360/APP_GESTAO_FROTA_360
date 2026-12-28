@@ -151,8 +151,55 @@ function mostrarLogin() {
   if (u) u.focus();
 }
 
+function lerTicketSSOFrota_() {
+  const raw=String(window.location.hash||'').replace(/^#/,'');
+  if(!raw) return '';
+  const params=new URLSearchParams(raw);
+  return String(params.get('sso')||'').trim();
+}
+async function enviarLoginIntegradoFrota_(ticket) {
+  const requestId=idOperacao()+'_SSO';
+  const form=document.createElement('form');
+  form.method='POST';form.action=API_URL;form.target='apiFrame';form.style.display='none';
+  const input=document.createElement('input');input.type='hidden';input.name='payload';
+  input.value=JSON.stringify({acao:'ssoLogin',ssoTicket:ticket,clientRequestId:requestId});
+  form.appendChild(input);document.body.appendChild(form);form.submit();
+  setTimeout(()=>form.remove(),1200);
+  const started=Date.now();
+  while(Date.now()-started<35000){
+    await delay(800);
+    const state=await apiGet('statusAutenticacao',{id:requestId});
+    if(state&&state.pendente) continue;
+    if(!state||!state.sucesso) throw new Error(state&&state.erro||'Acesso integrado não autorizado.');
+    return state;
+  }
+  throw new Error('Tempo esgotado ao validar o acesso integrado. Volte ao APP DO COLABORADOR e tente novamente.');
+}
+
 async function iniciarAutenticacao() {
   mostrarLogin();
+  const ssoTicket = lerTicketSSOFrota_();
+  if (ssoTicket) {
+    // O ticket vai somente no fragmento (#), não é enviado em requisições HTTP.
+    // Removemos o fragmento imediatamente antes de qualquer troca com o backend.
+    try { window.history.replaceState({}, document.title, window.location.pathname + window.location.search); } catch (_) {}
+    try {
+      const result = await enviarLoginIntegradoFrota_(ssoTicket);
+      if (!result || !result.sucesso || !result.token) throw new Error(result && result.erro || 'Não foi possível validar o acesso integrado.');
+      sessaoAtual = {token:result.token,usuario:result.usuario,exigeTroca:!!result.exigeTroca};
+      trocaSenhaObrigatoria = !!result.exigeTroca;
+      sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessaoAtual));
+      if (trocaSenhaObrigatoria) mostrarTelaTrocaSenha(true);
+      else await entrarNaFrota();
+      return;
+    } catch (err) {
+      limparSessaoLocal();
+      mostrarLogin();
+      const msg=document.getElementById('loginMensagem');
+      if(msg){msg.textContent=err.message||'Não foi possível entrar pela integração.';msg.style.display='block';}
+      return;
+    }
+  }
   let saved = null;
   try { saved = JSON.parse(sessionStorage.getItem(SESSION_STORAGE_KEY) || 'null'); } catch (_) {}
   if (!saved || !saved.token) return;
